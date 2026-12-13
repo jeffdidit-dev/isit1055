@@ -62,7 +62,7 @@ body {
 #trashWrapper {
   position: relative;
   display: inline-block;
-  margin-top: 40px; /* Room at top so the hat is never clipped */
+  margin-top: 20px;
 }
 
 #trashAnim {
@@ -76,18 +76,33 @@ body {
   display: block;
 }
 
-/* ===== SANTA HAT ===== */
-#santaHat {
+/* ===== WRAPPED CHRISTMAS LIGHTS ===== */
+#xmasLights {
   position: absolute;
-  top: -42px;
-  left: 50%;
-  width: 155px;
-  height: auto;
-  transform: translateX(-46%) rotate(-10deg);
-  transform-origin: bottom center;
+  inset: 8% 4%;
+  width: 92%;
+  height: 84%;
   pointer-events: none;
   z-index: 2;
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.65));
+  overflow: visible;
+}
+
+.bulb-broken {
+  animation: brokenFlicker 2.6s infinite;
+}
+
+@keyframes brokenFlicker {
+  0%, 18% { opacity: 1; }
+  19% { opacity: 0.08; }
+  21% { opacity: 0.9; }
+  23% { opacity: 0.05; }
+  27% { opacity: 0.75; }
+  29% { opacity: 0.04; }
+  58% { opacity: 0.04; }
+  60% { opacity: 0.95; }
+  62% { opacity: 0.1; }
+  64% { opacity: 1; }
+  100% { opacity: 1; }
 }
 
 /* ===== ORIGINAL ANIMATIONS ===== */
@@ -148,239 +163,98 @@ body {
 
 <div id="trashWrapper">
   <div id="trashAnim">
-    <svg id="santaHat" viewBox="0 0 180 120" aria-hidden="true">
-      <!-- Red cone body -->
-      <path d="M 32 82 C 38 30, 88 10, 144 38 C 122 46, 108 60, 148 84 Z" fill="#d91e2a" />
-      <!-- Subtle shading along fold -->
-      <path d="M 88 24 C 112 28, 128 36, 144 38 C 122 46, 108 60, 148 84 L 112 82 C 102 60, 96 40, 88 24 Z" fill="#a8131d" opacity="0.55" />
-      <!-- White pom-pom -->
-      <circle cx="152" cy="84" r="14" fill="#ffffff" />
-      <circle cx="149" cy="81" r="14" fill="#f5f5f5" />
-      <!-- White fur trim -->
-      <rect x="20" y="76" width="136" height="24" rx="12" fill="#ffffff" />
-      <rect x="20" y="90" width="136" height="10" rx="6" fill="#e6e6e6" opacity="0.6" />
-    </svg>
-    <img id="statusImage" src="" alt="Trash Can">
-  </div>
-</div>
+    <svg id="xmasLights" viewBox="0 0 300 320" aria-hidden="true">
+      <defs>
+        <filter id="glowRed" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="4" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <filter id="glowGreen" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="4" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <filter id="glowGold" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="4" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <filter id="glowBlue" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="4" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
 
-<audio id="yesSound" src="yes.mp3" preload="auto"></audio>
-<audio id="noSound" src="no.mp3" preload="auto"></audio>
+      <!-- Dark green wire wrapped diagonally across the trash can -->
+      <path
+        d="M 38 72 C 120 96, 200 74, 264 98 C 205 128, 95 138, 36 168 C 115 196, 205 178, 266 206 C 202 238, 96 248, 42 276"
+        fill="none"
+        stroke="#1b3b22"
+        stroke-width="3.5"
+        stroke-linecap="round"
+      />
 
-<script>
-let lastStatus = "";
-let timers = [];
+      <!-- Top wrap bulbs -->
+      <g transform="translate(82, 92) rotate(10)" filter="url(#glowRed)">
+        <rect x="-3" y="-3" width="6" height="5" rx="1" fill="#2b2b2b" />
+        <ellipse cx="0" cy="6" rx="5.5" ry="8" fill="#ff3b30" />
+      </g>
+      <g transform="translate(148, 90) rotate(-4)" filter="url(#glowGreen)">
+        <rect x="-3" y="-3" width="6" height="5" rx="1" fill="#2b2b2b" />
+        <ellipse cx="0" cy="6" rx="5.5" ry="8" fill="#34c759" />
+      </g>
+      <g transform="translate(216, 90) rotate(8)" filter="url(#glowGold)">
+        <rect x="-3" y="-3" width="6" height="5" rx="1" fill="#2b2b2b" />
+        <ellipse cx="0" cy="6" rx="5.5" ry="8" fill="#ffd60a" />
+      </g>
 
-const trashAnim = document.getElementById("trashAnim");
-const statusImage = document.getElementById("statusImage");
+      <!-- Middle-upper wrap bulbs (includes the glitchy blinking bulb) -->
+      <g transform="translate(212, 126) rotate(-14)" filter="url(#glowBlue)">
+        <rect x="-3" y="-3" width="6" height="5" rx="1" fill="#2b2b2b" />
+        <ellipse cx="0" cy="6" rx="5.5" ry="8" fill="#38bdf8" />
+      </g>
+      <g class="bulb-broken" transform="translate(142, 142) rotate(-12)" filter="url(#glowRed)">
+        <rect x="-3" y="-3" width="6" height="5" rx="1" fill="#2b2b2b" />
+        <ellipse cx="0" cy="6" rx="5.5" ry="8" fill="#ff3b30" />
+      </g>
+      <g transform="translate(74, 158) rotate(-10)" filter="url(#glowGold)">
+        <rect x="-3" y="-3" width="6" height="5" rx="1" fill="#2b2b2b" />
+        <ellipse cx="0" cy="6" rx="5.5" ry="8" fill="#ffd60a" />
+      </g>
 
-/* ===== HELPERS ===== */
-function clearAnimations() {
-  timers.forEach(t => clearTimeout(t));
-  timers = [];
-  trashAnim.className = "";
-}
+      <!-- Middle-lower wrap bulbs -->
+      <g transform="translate(88, 192) rotate(12)" filter="url(#glowGreen)">
+        <rect x="-3" y="-3" width="6" height="5" rx="1" fill="#2b2b2b" />
+        <ellipse cx="0" cy="6" rx="5.5" ry="8" fill="#34c759" />
+      </g>
+      <g transform="translate(160, 192) rotate(4)" filter="url(#glowBlue)">
+        <rect x="-3" y="-3" width="6" height="5" rx="1" fill="#2b2b2b" />
+        <ellipse cx="0" cy="6" rx="5.5" ry="8" fill="#38bdf8" />
+      </g>
+      <g transform="translate(226, 198) rotate(10)" filter="url(#glowRed)">
+        <rect x="-3" y="-3" width="6" height="5" rx="1" fill="#2b2b2b" />
+        <ellipse cx="0" cy="6" rx="5.5" ry="8" fill="#ff3b30" />
+      </g>
 
-function playClickSound(sound) {
-  sound.currentTime = 0;
-  sound.play();
-}
-
-/* ===== STATUS / CLOCK ===== */
-function updateStatusDisplay() {
-  const now = new Date();
-  const is1055 =
-    (now.getHours() === 10 || now.getHours() === 22) &&
-    now.getMinutes() === 55;
-
-  document.getElementById("clock").textContent =
-    now.toLocaleTimeString();
-
-  if (is1055) {
-    document.getElementById("status").textContent = "Yes";
-    statusImage.src = "yes.PNG";
-    lastStatus = "yes";
-  } else {
-    document.getElementById("status").textContent = "No";
-    statusImage.src = "no.PNG";
-    lastStatus = "no";
-  }
-}
-
-/* ===== CLICK HANDLER ===== */
-function handleClick() {
-  clearAnimations();
-
-  if (lastStatus === "yes") {
-    trashAnim.className = "bounce";
-    playClickSound(document.getElementById("yesSound"));
-  } else {
-    playClickSound(document.getElementById("noSound"));
-
-    trashAnim.className = "smash";
-
-    timers.push(setTimeout(() => trashAnim.className = "shake-slow", 200));
-    timers.push(setTimeout(() => trashAnim.className = "jump-small", 3000));
-    timers.push(setTimeout(() => trashAnim.className = "shake-fast", 3200));
-    timers.push(setTimeout(() => trashAnim.className = "jump-small", 4000));
-    timers.push(setTimeout(() => trashAnim.className = "shake-soft", 4300));
-    timers.push(setTimeout(() => trashAnim.className = "shake-fast", 5750));
-    timers.push(setTimeout(() => trashAnim.className = "jump-small", 6000));
-    timers.push(setTimeout(() => trashAnim.className = "shake-small", 6100));
-    timers.push(setTimeout(() => trashAnim.className = "shake-soft", 7000));
-    timers.push(setTimeout(() => trashAnim.className = "jump-big", 8000));
-  }
-}
-
-/* ===== JINGLE BELLS (WEB AUDIO SYNTH) ===== */
-let audioCtx = null;
-let isPlayingMusic = false;
-let noteIndex = 0;
-let musicTimer = null;
-const musicBtn = document.getElementById("musicBtn");
-
-// Frequencies in Hz (C5 major)
-const N = {
-  C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, REST: 0
-};
-
-// [Frequency, Duration in ms]
-const melody = [
-  [N.E5, 250], [N.E5, 250], [N.E5, 500],
-  [N.E5, 250], [N.E5, 250], [N.E5, 500],
-  [N.E5, 250], [N.G5, 250], [N.C5, 375], [N.D5, 125], [N.E5, 1000],
-  [N.F5, 250], [N.F5, 250], [N.F5, 375], [N.F5, 125],
-  [N.F5, 250], [N.E5, 250], [N.E5, 250], [N.E5, 125], [N.E5, 125],
-  [N.E5, 250], [N.D5, 250], [N.D5, 250], [N.E5, 250], [N.D5, 500], [N.G5, 500],
-  [N.E5, 250], [N.E5, 250], [N.E5, 500],
-  [N.E5, 250], [N.E5, 250], [N.E5, 500],
-  [N.E5, 250], [N.G5, 250], [N.C5, 375], [N.D5, 125], [N.E5, 1000],
-  [N.F5, 250], [N.F5, 250], [N.F5, 375], [N.F5, 125],
-  [N.F5, 250], [N.E5, 250], [N.E5, 250], [N.E5, 125], [N.E5, 125],
-  [N.G5, 250], [N.G5, 250], [N.F5, 250], [N.D5, 250], [N.C5, 1000],
-  [N.REST, 600]
-];
-
-function playBellNote(freq, duration) {
-  if (!audioCtx || freq === 0) return;
-  const now = audioCtx.currentTime;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-
-  osc.type = "triangle";
-  osc.frequency.setValueAtTime(freq, now);
-
-  gain.gain.setValueAtTime(0.08, now);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration / 1000) * 1.2);
-
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-
-  osc.start(now);
-  osc.stop(now + (duration / 1000) * 1.2);
-}
-
-function scheduleNextNote() {
-  if (!isPlayingMusic) return;
-  const [freq, duration] = melody[noteIndex];
-  playBellNote(freq, duration);
-  noteIndex = (noteIndex + 1) % melody.length;
-  musicTimer = setTimeout(scheduleNextNote, duration);
-}
-
-function startMusic() {
-  if (isPlayingMusic) return;
-  if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  }
-  if (audioCtx.state === "suspended") {
-    audioCtx.resume();
-  }
-  isPlayingMusic = true;
-  musicBtn.textContent = "🔊 Jingle Bells: On";
-  scheduleNextNote();
-}
-
-function stopMusic() {
-  isPlayingMusic = false;
-  clearTimeout(musicTimer);
-  musicBtn.textContent = "🔇 Jingle Bells: Off";
-}
-
-musicBtn.addEventListener("click", (e) => {
-  e.stopPropagation();
-  if (isPlayingMusic) {
-    stopMusic();
-  } else {
-    startMusic();
-  }
-});
-
-document.addEventListener("click", function initAudioOnInteraction() {
-  startMusic();
-  document.removeEventListener("click", initAudioOnInteraction);
-});
-
-/* ===== CHRISTMAS SNOW ANIMATION ===== */
-const canvas = document.getElementById("snowCanvas");
-const ctx = canvas.getContext("2d");
-
-let width = (canvas.width = window.innerWidth);
-let height = (canvas.height = window.innerHeight);
-
-window.addEventListener("resize", () => {
-  width = canvas.width = window.innerWidth;
-  height = canvas.height = window.innerHeight;
-});
-
-const flakeCount = 120;
-const snowflakes = [];
-
-for (let i = 0; i < flakeCount; i++) {
-  snowflakes.push({
-    x: Math.random() * width,
-    y: Math.random() * height,
-    radius: Math.random() * 3 + 1.5,
-    speedY: Math.random() * 1.5 + 0.5,
-    speedX: Math.random() * 0.6 - 0.3,
-    opacity: Math.random() * 0.5 + 0.4,
-    swayOffset: Math.random() * Math.PI * 2
-  });
-}
-
-function animateSnow() {
-  ctx.clearRect(0, 0, width, height);
-
-  for (let flake of snowflakes) {
-    ctx.beginPath();
-    ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255, 255, 255, ${flake.opacity})`;
-    ctx.fill();
-
-    flake.y += flake.speedY;
-    flake.swayOffset += 0.015;
-    flake.x += flake.speedX + Math.sin(flake.swayOffset) * 0.3;
-
-    if (flake.y > height) {
-      flake.y = -flake.radius;
-      flake.x = Math.random() * width;
-    }
-    if (flake.x > width) {
-      flake.x = 0;
-    } else if (flake.x < 0) {
-      flake.x = width;
-    }
-  }
-
-  requestAnimationFrame(animateSnow);
-}
-
-/* ===== INIT ===== */
-updateStatusDisplay();
-setInterval(updateStatusDisplay, 1000);
-statusImage.addEventListener("click", handleClick);
-animateSnow();
-</script>
-
-</body>
-</html>
+      <!-- Bottom wrap bulbs -->
+      <g transform="translate(204, 238) rotate(-12)" filter="url(#glowGold)">
+        <rect x="-3" y="-3" width="6" height="5" rx="1" fill="#2b2b2b" />
+        <ellipse cx="0" cy="6" rx="5.5" ry="8" fill="#ffd60a" />
+      </g>
+      <g transform="translate(132, 250) rotate(-10)" filter="url(#glowGreen)">
+        <rect x="-3" y="-3" width="6" height="5" rx="1" fill="#2b2b2b" />
+        <ellipse cx="0" cy="6" rx="5.5" ry="8" fill="#34c759" />
+      </g>
+      <g transform="translate(68, 266) rotate(-8)" filter="url(#glowBlue)">
+        <rect x="-3" y="-3" width="6" height="5" rx="1" fill="#2b2b2b" />
+        <ellipse cx="0" cy="6
