@@ -24,8 +24,28 @@ body {
   left: 0;
   width: 100%;
   height: 100%;
-  pointer-events: none; /* Ensures clicks pass straight through to the trash can */
+  pointer-events: none;
   z-index: 9999;
+}
+
+/* ===== MUSIC TOGGLE BUTTON ===== */
+#musicBtn {
+  position: fixed;
+  top: 15px;
+  right: 15px;
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 14px;
+  cursor: pointer;
+  z-index: 10000;
+  transition: background 0.2s;
+}
+
+#musicBtn:hover {
+  background: rgba(255, 255, 255, 0.3);
 }
 
 #status {
@@ -106,6 +126,7 @@ body {
 <body>
 
 <canvas id="snowCanvas"></canvas>
+<button id="musicBtn">🔇 Jingle Bells: Off</button>
 
 <div id="status">Loading...</div>
 <div id="clock">--:--:--</div>
@@ -184,6 +205,96 @@ function handleClick() {
   }
 }
 
+/* ===== JINGLE BELLS (WEB AUDIO SYNTH) ===== */
+let audioCtx = null;
+let isPlayingMusic = false;
+let noteIndex = 0;
+let musicTimer = null;
+const musicBtn = document.getElementById("musicBtn");
+
+// Frequencies in Hz (C5 major)
+const N = {
+  C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, REST: 0
+};
+
+// [Frequency, Duration in ms]
+const melody = [
+  [N.E5, 250], [N.E5, 250], [N.E5, 500],
+  [N.E5, 250], [N.E5, 250], [N.E5, 500],
+  [N.E5, 250], [N.G5, 250], [N.C5, 375], [N.D5, 125], [N.E5, 1000],
+  [N.F5, 250], [N.F5, 250], [N.F5, 375], [N.F5, 125],
+  [N.F5, 250], [N.E5, 250], [N.E5, 250], [N.E5, 125], [N.E5, 125],
+  [N.E5, 250], [N.D5, 250], [N.D5, 250], [N.E5, 250], [N.D5, 500], [N.G5, 500],
+  [N.E5, 250], [N.E5, 250], [N.E5, 500],
+  [N.E5, 250], [N.E5, 250], [N.E5, 500],
+  [N.E5, 250], [N.G5, 250], [N.C5, 375], [N.D5, 125], [N.E5, 1000],
+  [N.F5, 250], [N.F5, 250], [N.F5, 375], [N.F5, 125],
+  [N.F5, 250], [N.E5, 250], [N.E5, 250], [N.E5, 125], [N.E5, 125],
+  [N.G5, 250], [N.G5, 250], [N.F5, 250], [N.D5, 250], [N.C5, 1000],
+  [N.REST, 600]
+];
+
+function playBellNote(freq, duration) {
+  if (!audioCtx || freq === 0) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc.type = "triangle"; // Soft music-box / chime tone
+  osc.frequency.setValueAtTime(freq, now);
+
+  gain.gain.setValueAtTime(0.08, now); // Low background volume so it doesn't drown out yes.mp3/no.mp3
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration / 1000) * 1.2);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start(now);
+  osc.stop(now + (duration / 1000) * 1.2);
+}
+
+function scheduleNextNote() {
+  if (!isPlayingMusic) return;
+  const [freq, duration] = melody[noteIndex];
+  playBellNote(freq, duration);
+  noteIndex = (noteIndex + 1) % melody.length;
+  musicTimer = setTimeout(scheduleNextNote, duration);
+}
+
+function startMusic() {
+  if (isPlayingMusic) return;
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+  isPlayingMusic = true;
+  musicBtn.textContent = "🔊 Jingle Bells: On";
+  scheduleNextNote();
+}
+
+function stopMusic() {
+  isPlayingMusic = false;
+  clearTimeout(musicTimer);
+  musicBtn.textContent = "🔇 Jingle Bells: Off";
+}
+
+musicBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (isPlayingMusic) {
+    stopMusic();
+  } else {
+    startMusic();
+  }
+});
+
+// Auto-start music on the first interaction anywhere on the page
+document.addEventListener("click", function initAudioOnInteraction() {
+  startMusic();
+  document.removeEventListener("click", initAudioOnInteraction);
+});
+
 /* ===== CHRISTMAS SNOW ANIMATION ===== */
 const canvas = document.getElementById("snowCanvas");
 const ctx = canvas.getContext("2d");
@@ -196,7 +307,7 @@ window.addEventListener("resize", () => {
   height = canvas.height = window.innerHeight;
 });
 
-const flakeCount = 120; // Increase or decrease for heavier/lighter snow
+const flakeCount = 120;
 const snowflakes = [];
 
 for (let i = 0; i < flakeCount; i++) {
@@ -220,12 +331,10 @@ function animateSnow() {
     ctx.fillStyle = `rgba(255, 255, 255, ${flake.opacity})`;
     ctx.fill();
 
-    // Gentle downward fall and horizontal sway
     flake.y += flake.speedY;
     flake.swayOffset += 0.015;
     flake.x += flake.speedX + Math.sin(flake.swayOffset) * 0.3;
 
-    // Wrap around screen edges
     if (flake.y > height) {
       flake.y = -flake.radius;
       flake.x = Math.random() * width;
