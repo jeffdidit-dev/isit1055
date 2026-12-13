@@ -62,6 +62,7 @@ body {
 #trashWrapper {
   position: relative;
   display: inline-block;
+  margin-top: 40px; /* Room at top so the hat is never clipped */
 }
 
 #trashAnim {
@@ -73,6 +74,20 @@ body {
   width: 300px;
   cursor: pointer;
   display: block;
+}
+
+/* ===== SANTA HAT ===== */
+#santaHat {
+  position: absolute;
+  top: -42px;
+  left: 50%;
+  width: 155px;
+  height: auto;
+  transform: translateX(-46%) rotate(-10deg);
+  transform-origin: bottom center;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.65));
 }
 
 /* ===== ORIGINAL ANIMATIONS ===== */
@@ -133,6 +148,18 @@ body {
 
 <div id="trashWrapper">
   <div id="trashAnim">
+    <svg id="santaHat" viewBox="0 0 180 120" aria-hidden="true">
+      <!-- Red cone body -->
+      <path d="M 32 82 C 38 30, 88 10, 144 38 C 122 46, 108 60, 148 84 Z" fill="#d91e2a" />
+      <!-- Subtle shading along fold -->
+      <path d="M 88 24 C 112 28, 128 36, 144 38 C 122 46, 108 60, 148 84 L 112 82 C 102 60, 96 40, 88 24 Z" fill="#a8131d" opacity="0.55" />
+      <!-- White pom-pom -->
+      <circle cx="152" cy="84" r="14" fill="#ffffff" />
+      <circle cx="149" cy="81" r="14" fill="#f5f5f5" />
+      <!-- White fur trim -->
+      <rect x="20" y="76" width="136" height="24" rx="12" fill="#ffffff" />
+      <rect x="20" y="90" width="136" height="10" rx="6" fill="#e6e6e6" opacity="0.6" />
+    </svg>
     <img id="statusImage" src="" alt="Trash Can">
   </div>
 </div>
@@ -240,10 +267,10 @@ function playBellNote(freq, duration) {
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
 
-  osc.type = "triangle"; // Soft music-box / chime tone
+  osc.type = "triangle";
   osc.frequency.setValueAtTime(freq, now);
 
-  gain.gain.setValueAtTime(0.08, now); // Low background volume so it doesn't drown out yes.mp3/no.mp3
+  gain.gain.setValueAtTime(0.08, now);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration / 1000) * 1.2);
 
   osc.connect(gain);
@@ -289,7 +316,6 @@ musicBtn.addEventListener("click", (e) => {
   }
 });
 
-// Auto-start music on the first interaction anywhere on the page
 document.addEventListener("click", function initAudioOnInteraction() {
   startMusic();
   document.removeEventListener("click", initAudioOnInteraction);
