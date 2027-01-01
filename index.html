@@ -77,19 +77,6 @@ body {
   transform: scale(0.97);
 }
 
-#badge {
-  display: inline-block;
-  font-size: clamp(11px, 3vw, 13px);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #ffd166;
-  border: 1px solid rgba(255, 209, 102, 0.4);
-  background: rgba(255, 209, 102, 0.08);
-  padding: 6px 14px;
-  border-radius: 999px;
-  margin-bottom: 10px;
-}
-
 #status {
   font-size: clamp(48px, 18vw, 84px);
   line-height: 1.05;
@@ -120,6 +107,20 @@ body {
 #trashAnim {
   position: relative;
   display: inline-block;
+  transform-origin: center 88%;
+}
+
+#partyHat {
+  position: absolute;
+  top: -16%;
+  left: 50%;
+  width: 44%;
+  height: auto;
+  transform: translateX(-50%) rotate(-8deg);
+  transform-origin: 50% 95%;
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
 }
 
 #statusImage {
@@ -197,12 +198,25 @@ body {
   <button id="musicBtn" type="button" aria-pressed="false">🔇 Auld Lang Syne: Off</button>
 </div>
 
-<div id="badge">✨ New Year's Eve Edition ✨</div>
 <div id="status">Loading...</div>
 <div id="clock">--:--:--</div>
 
 <div id="trashWrapper">
   <div id="trashAnim">
+    <svg id="partyHat" viewBox="0 0 120 120" aria-hidden="true">
+      <defs>
+        <linearGradient id="hatGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ffd166" />
+          <stop offset="55%" stop-color="#f4a261" />
+          <stop offset="100%" stop-color="#c77dff" />
+        </linearGradient>
+      </defs>
+      <polygon points="60,12 16,104 104,104" fill="url(#hatGrad)" stroke="#fff3b0" stroke-width="3" stroke-linejoin="round" />
+      <line x1="48" y1="38" x2="76" y2="54" stroke="#1b1530" stroke-width="5" stroke-linecap="round" opacity="0.55" />
+      <line x1="36" y1="64" x2="88" y2="82" stroke="#fff8e7" stroke-width="5" stroke-linecap="round" opacity="0.7" />
+      <line x1="25" y1="88" x2="96" y2="98" stroke="#e0fbfc" stroke-width="5" stroke-linecap="round" opacity="0.7" />
+      <circle cx="60" cy="12" r="10" fill="#fff3b0" stroke="#ffd166" stroke-width="2" />
+    </svg>
     <img id="statusImage" src="" alt="Trash Can">
   </div>
 </div>
@@ -213,6 +227,7 @@ body {
 <script>
 let lastStatus = "";
 let timers = [];
+let userMutedMusic = false;
 
 const trashAnim = document.getElementById("trashAnim");
 const statusImage = document.getElementById("statusImage");
@@ -339,29 +354,40 @@ function startMusic() {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   }
   if (audioCtx.state === "suspended") {
-    audioCtx.resume();
+    audioCtx.resume().catch(() => {});
   }
+  userMutedMusic = false;
   isPlayingMusic = true;
   musicBtn.textContent = "🔊 Auld Lang Syne: On";
   musicBtn.setAttribute("aria-pressed", "true");
+  clearTimeout(musicTimer);
   scheduleNextNote();
 }
 
-function stopMusic() {
+function stopMusic(byUser = false) {
+  if (byUser) userMutedMusic = true;
   isPlayingMusic = false;
   clearTimeout(musicTimer);
   musicBtn.textContent = "🔇 Auld Lang Syne: Off";
   musicBtn.setAttribute("aria-pressed", "false");
 }
 
+function unlockAutoplayMusic() {
+  if (userMutedMusic || isPlayingMusic) return;
+  startMusic();
+}
+
 musicBtn.addEventListener("click", (e) => {
   e.stopPropagation();
   if (isPlayingMusic) {
-    stopMusic();
+    stopMusic(true);
   } else {
     startMusic();
   }
 });
+
+document.addEventListener("pointerdown", unlockAutoplayMusic, { once: true, passive: true });
+document.addEventListener("keydown", unlockAutoplayMusic, { once: true });
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && audioCtx && audioCtx.state === "running") {
@@ -487,6 +513,7 @@ function animateConfetti() {
 updateStatusDisplay();
 setInterval(updateStatusDisplay, 1000);
 statusImage.addEventListener("click", handleClick);
+startMusic();
 if (!prefersReducedMotion) {
   animateConfetti();
 }
