@@ -101,7 +101,6 @@ body {
 <body>
 <canvas id="confettiCanvas"></canvas>
 <div id="topBar">
-  <button id="testFireworksBtn" class="top-btn" type="button">🎆 Test 12 AM Fireworks</button>
   <button id="musicBtn" class="top-btn" type="button" aria-pressed="false">🔇 Auld Lang Syne: Off</button>
 </div>
 <div id="status">Loading...</div>
@@ -138,8 +137,7 @@ body {
 <script>
 document.getElementById("badge")?.remove();
 let lastStatus = "", timers = [], userMutedMusic = false;
-let midnightTriggeredToday = "";
-let frenzyUntil = 0;
+let isMidnightWindow = false;
 
 const trashAnim = document.getElementById("trashAnim");
 const statusImage = document.getElementById("statusImage");
@@ -149,29 +147,17 @@ const clockEl = document.getElementById("clock");
 function clearAnimations() { timers.forEach(t => clearTimeout(t)); timers = []; trashAnim.className = ""; }
 function playClickSound(s) { if (!s) return; s.currentTime = 0; s.play()?.catch(() => {}); }
 
-function startMidnightFrenzy(durationMs = 180000) {
-  frenzyUntil = Math.max(frenzyUntil, Date.now() + durationMs);
-  for (let i = 0; i < 8; i++) {
-    setTimeout(() => launchFireworkRocket(true), i * 160);
-  }
-}
-
 function updateStatusDisplay() {
   const now = new Date();
   const h = now.getHours();
   const m = now.getMinutes();
-  const s = now.getSeconds();
   const is1055 = (h === 10 || h === 22) && m === 55;
   const next = is1055 ? "yes" : "no";
 
   clockEl.textContent = now.toLocaleTimeString();
 
-  // Trigger crazy 3-minute fireworks frenzy at 12:00 AM (00:00:00 - 00:00:05)
-  const dayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
-  if (h === 0 && m === 0 && s <= 5 && midnightTriggeredToday !== dayKey) {
-    midnightTriggeredToday = dayKey;
-    startMidnightFrenzy(180000);
-  }
+  // Fireworks frenzy runs continuously from 12:00:00 AM through 12:30:59 AM
+  isMidnightWindow = h === 0 && m <= 30;
 
   if (next !== lastStatus) {
     lastStatus = next;
@@ -355,8 +341,7 @@ let lastFrenzyLaunch = 0;
 function animateCanvas(nowMs) {
   ctx.clearRect(0, 0, width, height);
 
-  // Crazy 12 AM launch cadence
-  if (!prefersReducedMotion && Date.now() < frenzyUntil && nowMs - lastFrenzyLaunch > 140) {
+  if (!prefersReducedMotion && isMidnightWindow && nowMs - lastFrenzyLaunch > 140) {
     lastFrenzyLaunch = nowMs;
     const volley = width < 480 ? 2 : 3;
     for (let v = 0; v < volley; v++) {
@@ -413,53 +398,3 @@ function animateCanvas(nowMs) {
       ctx.strokeStyle = p.color;
       ctx.lineWidth = p.size;
       ctx.lineCap = "round";
-      ctx.beginPath();
-      p.trail.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
-      ctx.stroke();
-      ctx.restore();
-
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.08;
-      p.vx *= 0.975;
-      p.vy *= 0.975;
-      p.life -= p.decay;
-
-      if (p.crackle && p.life < 0.35 && p.life > 0.25) {
-        p.crackle = false;
-        explodeFirework(p.x, p.y, "#fff3b0", false, true);
-      }
-      if (p.life <= 0) particles.splice(i, 1);
-    } else {
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rotation);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
-      ctx.restore();
-
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.14;
-      p.vx *= 0.99;
-      p.rotation += p.vRot;
-      p.life -= p.decay;
-      if (p.life <= 0 || p.y > height + 30) particles.splice(i, 1);
-    }
-  }
-
-  requestAnimationFrame(animateCanvas);
-}
-
-document.getElementById("testFireworksBtn").addEventListener("click", (e) => {
-  e.stopPropagation();
-  startMidnightFrenzy(25000);
-});
-
-updateStatusDisplay();
-setInterval(updateStatusDisplay, 1000);
-statusImage.addEventListener("click", handleClick);
-startMusic();
-if (!prefersReducedMotion) requestAnimationFrame(animateCanvas);
-</script>
-</body>
-</html>
