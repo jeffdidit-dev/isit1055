@@ -4,12 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>Is it 10:55?</title>
-
 <link rel="icon" type="image/png" href="icon.png" />
-
 <style>
 *, *::before, *::after { box-sizing: border-box; }
-
 body {
   font-family: Arial, sans-serif;
   background: radial-gradient(circle at top, #1b1530 0%, #07070c 65%, #000 100%);
@@ -17,11 +14,7 @@ body {
   text-align: center;
   margin: 0;
   min-height: 100dvh;
-  padding:
-    max(16px, env(safe-area-inset-top))
-    max(16px, env(safe-area-inset-right))
-    max(28px, env(safe-area-inset-bottom))
-    max(16px, env(safe-area-inset-left));
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -29,25 +22,8 @@ body {
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
 }
-
-#confettiCanvas {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 9999;
-}
-
-#topBar {
-  width: 100%;
-  max-width: 640px;
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 12px;
-  z-index: 10000;
-}
-
+#confettiCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+#topBar { width: 100%; max-width: 640px; display: flex; justify-content: flex-end; margin-bottom: 12px; z-index: 10000; }
 #musicBtn {
   background: rgba(255, 215, 115, 0.14);
   color: #ffe8a3;
@@ -58,65 +34,13 @@ body {
   font-size: clamp(13px, 3.5vw, 14px);
   cursor: pointer;
   touch-action: manipulation;
-  box-shadow: 0 0 12px rgba(255, 200, 80, 0.15);
 }
-
-#status {
-  font-size: clamp(48px, 18vw, 84px);
-  line-height: 1.05;
-  margin: 8px 12px;
-  text-shadow: 0 0 24px rgba(255, 210, 105, 0.35);
-}
-
-#clock {
-  font-size: clamp(24px, 7.5vw, 42px);
-  line-height: 1.2;
-  margin: 8px 12px 16px;
-  color: #f6e7c1;
-  font-variant-numeric: tabular-nums;
-}
-
-#trashWrapper {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: clamp(10px, 3vw, 18px);
-  border-radius: 24px;
-  background: radial-gradient(circle, rgba(255, 215, 120, 0.14) 0%, transparent 72%);
-  max-width: 100%;
-}
-
-#trashAnim {
-  position: relative;
-  display: inline-block;
-  transform-origin: center 88%;
-}
-
-#partyHat {
-  position: absolute;
-  top: -16%;
-  left: 50%;
-  width: 44%;
-  height: auto;
-  transform: translateX(-50%) rotate(-8deg);
-  transform-origin: 50% 95%;
-  pointer-events: none;
-  z-index: 3;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
-}
-
-#statusImage {
-  width: min(300px, 72vw);
-  max-width: 300px;
-  height: auto;
-  cursor: pointer;
-  display: block;
-  touch-action: manipulation;
-  user-select: none;
-  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.65));
-}
-
+#status { font-size: clamp(48px, 18vw, 84px); line-height: 1.05; margin: 8px 12px; }
+#clock { font-size: clamp(24px, 7.5vw, 42px); line-height: 1.2; margin: 8px 12px 16px; color: #f6e7c1; font-variant-numeric: tabular-nums; }
+#trashWrapper { position: relative; display: inline-flex; align-items: center; justify-content: center; padding: clamp(10px, 3vw, 18px); border-radius: 24px; max-width: 100%; }
+#trashAnim { position: relative; display: inline-block; transform-origin: center 88%; }
+#partyHat { position: absolute; top: -16%; left: 50%; width: 44%; height: auto; transform: translateX(-50%) rotate(-8deg); transform-origin: 50% 95%; pointer-events: none; z-index: 3; }
+#statusImage { width: min(300px, 72vw); max-width: 300px; height: auto; cursor: pointer; display: block; touch-action: manipulation; user-select: none; }
 .smash { animation: smash 0.2s ease forwards; }
 .shake-slow { animation: shake 1s infinite; }
 .shake-fast { animation: shake 0.2s infinite; }
@@ -125,7 +49,6 @@ body {
 .jump-small { animation: jumpSmall 0.6s ease; }
 .jump-big { animation: jumpBig 0.8s ease; }
 .bounce { animation: bounce 1s ease; }
-
 @keyframes smash { 0% { transform: scale(1); } 100% { transform: scale(0.8); } }
 @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 50% { transform: translateX(2px); } 75% { transform: translateX(-2px); } }
 @keyframes shakeSoft { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-1px); } 50% { transform: translateX(1px); } 75% { transform: translateX(-1px); } }
@@ -133,262 +56,96 @@ body {
 @keyframes jumpSmall { 50% { transform: translateY(-20px); } }
 @keyframes jumpBig { 50% { transform: translateY(-80px); } }
 @keyframes bounce { 50% { transform: translateY(-50px); } }
-
-@media (prefers-reduced-motion: reduce) {
-  #confettiCanvas, #trashAnim { animation: none !important; }
-}
 </style>
 </head>
-
 <body>
 <canvas id="confettiCanvas"></canvas>
-
-<div id="topBar">
-  <button id="musicBtn" type="button" aria-pressed="false">🔇 Auld Lang Syne: Off</button>
-</div>
-
+<div id="topBar"><button id="musicBtn" type="button" aria-pressed="false">🔇 Auld Lang Syne: Off</button></div>
 <div id="status">Loading...</div>
 <div id="clock">--:--:--</div>
-
 <div id="trashWrapper">
   <div id="trashAnim">
     <svg id="partyHat" viewBox="0 0 120 120" aria-hidden="true">
-      <defs>
-        <linearGradient id="hatGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#ffd166" />
-          <stop offset="55%" stop-color="#f4a261" />
-          <stop offset="100%" stop-color="#c77dff" />
-        </linearGradient>
-      </defs>
+      <defs><linearGradient id="hatGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ffd166" /><stop offset="55%" stop-color="#f4a261" /><stop offset="100%" stop-color="#c77dff" /></linearGradient></defs>
       <polygon points="60,12 16,104 104,104" fill="url(#hatGrad)" stroke="#fff3b0" stroke-width="3" stroke-linejoin="round" />
-      <line x1="48" y1="38" x2="76" y2="54" stroke="#1b1530" stroke-width="5" stroke-linecap="round" opacity="0.55" />
-      <line x1="36" y1="64" x2="88" y2="82" stroke="#fff8e7" stroke-width="5" stroke-linecap="round" opacity="0.7" />
-      <line x1="25" y1="88" x2="96" y2="98" stroke="#e0fbfc" stroke-width="5" stroke-linecap="round" opacity="0.7" />
-      <circle cx="60" cy="12" r="10" fill="#fff3b0" stroke="#ffd166" stroke-width="2" />
+      <circle cx="60" cy="12" r="10" fill="#fff3b0" />
     </svg>
     <img id="statusImage" src="" alt="Trash Can">
   </div>
 </div>
-
 <audio id="yesSound" src="yes.mp3" preload="auto"></audio>
 <audio id="noSound" src="no.mp3" preload="auto"></audio>
-
 <script>
-let lastStatus = "";
-let timers = [];
-let userMutedMusic = false;
-
+document.getElementById("badge")?.remove();
+let lastStatus = "", timers = [], userMutedMusic = false;
 const trashAnim = document.getElementById("trashAnim");
 const statusImage = document.getElementById("statusImage");
 const statusEl = document.getElementById("status");
 const clockEl = document.getElementById("clock");
-
-function clearAnimations() {
-  timers.forEach(t => clearTimeout(t));
-  timers = [];
-  trashAnim.className = "";
-}
-
-function playClickSound(sound) {
-  if (!sound) return;
-  sound.currentTime = 0;
-  const p = sound.play();
-  if (p && typeof p.catch === "function") p.catch(() => {});
-}
-
+function clearAnimations() { timers.forEach(t => clearTimeout(t)); timers = []; trashAnim.className = ""; }
+function playClickSound(s) { if (!s) return; s.currentTime = 0; s.play()?.catch(() => {}); }
 function updateStatusDisplay() {
-  const now = new Date();
-  const hours = now.getHours();
-  const is1055 = (hours === 10 || hours === 22) && now.getMinutes() === 55;
-  const nextStatus = is1055 ? "yes" : "no";
-
+  const now = new Date(), h = now.getHours();
+  const is1055 = (h === 10 || h === 22) && now.getMinutes() === 55;
+  const next = is1055 ? "yes" : "no";
   clockEl.textContent = now.toLocaleTimeString();
-
-  if (nextStatus !== lastStatus) {
-    lastStatus = nextStatus;
-    statusEl.textContent = is1055 ? "Yes" : "No";
-    statusImage.src = is1055 ? "yes.PNG" : "no.PNG";
-    if (is1055) spawnConfettiBurst(90);
-  }
+  if (next !== lastStatus) { lastStatus = next; statusEl.textContent = is1055 ? "Yes" : "No"; statusImage.src = is1055 ? "yes.PNG" : "no.PNG"; if (is1055) spawnConfettiBurst(90); }
 }
-
 function handleClick() {
   clearAnimations();
-  if (lastStatus === "yes") {
-    trashAnim.className = "bounce";
-    playClickSound(document.getElementById("yesSound"));
-    spawnConfettiBurst(80);
-  } else {
-    playClickSound(document.getElementById("noSound"));
-    spawnConfettiBurst(16);
-    trashAnim.className = "smash";
-    timers.push(setTimeout(() => trashAnim.className = "shake-slow", 200));
-    timers.push(setTimeout(() => trashAnim.className = "jump-small", 3000));
-    timers.push(setTimeout(() => trashAnim.className = "shake-fast", 3600));
-    timers.push(setTimeout(() => trashAnim.className = "jump-small", 4200));
-    timers.push(setTimeout(() => trashAnim.className = "shake-soft", 4800));
-    timers.push(setTimeout(() => trashAnim.className = "shake-fast", 5750));
-    timers.push(setTimeout(() => trashAnim.className = "jump-small", 6200));
-    timers.push(setTimeout(() => trashAnim.className = "shake-small", 6800));
-    timers.push(setTimeout(() => trashAnim.className = "shake-soft", 7300));
-    timers.push(setTimeout(() => trashAnim.className = "jump-big", 8000));
+  if (lastStatus === "yes") { trashAnim.className = "bounce"; playClickSound(document.getElementById("yesSound")); spawnConfettiBurst(80); }
+  else {
+    playClickSound(document.getElementById("noSound")); spawnConfettiBurst(16); trashAnim.className = "smash";
+    timers.push(setTimeout(() => trashAnim.className = "shake-slow", 200), setTimeout(() => trashAnim.className = "jump-small", 3000),
+      setTimeout(() => trashAnim.className = "shake-fast", 3600), setTimeout(() => trashAnim.className = "jump-small", 4200),
+      setTimeout(() => trashAnim.className = "shake-soft", 4800), setTimeout(() => trashAnim.className = "shake-fast", 5750),
+      setTimeout(() => trashAnim.className = "jump-small", 6200), setTimeout(() => trashAnim.className = "shake-small", 6800),
+      setTimeout(() => trashAnim.className = "shake-soft", 7300), setTimeout(() => trashAnim.className = "jump-big", 8000));
   }
 }
-
 let audioCtx = null, isPlayingMusic = false, noteIndex = 0, musicTimer = null;
 const musicBtn = document.getElementById("musicBtn");
-const N = { G4: 392.00, A4: 440.00, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, REST: 0 };
-const melody = [
-  [N.G4, 300], [N.C5, 450], [N.C5, 150], [N.C5, 300], [N.E5, 300],
-  [N.D5, 450], [N.C5, 150], [N.D5, 300], [N.E5, 300],
-  [N.C5, 450], [N.C5, 150], [N.E5, 300], [N.G5, 600],
-  [N.A4, 900], [N.G4, 300], [N.C5, 450], [N.C5, 150],
-  [N.C5, 300], [N.E5, 300], [N.D5, 450], [N.C5, 150],
-  [N.D5, 300], [N.D5, 300], [N.C5, 450], [N.A4, 150],
-  [N.A4, 300], [N.G4, 300], [N.C5, 900], [N.REST, 500]
-];
-
+const N = { G4: 392, A4: 440, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, REST: 0 };
+const melody = [[N.G4,300],[N.C5,450],[N.C5,150],[N.C5,300],[N.E5,300],[N.D5,450],[N.C5,150],[N.D5,300],[N.E5,300],[N.C5,450],[N.C5,150],[N.E5,300],[N.G5,600],[N.A4,900],[N.G4,300],[N.C5,450],[N.C5,150],[N.C5,300],[N.E5,300],[N.D5,450],[N.C5,150],[N.D5,300],[N.D5,300],[N.C5,450],[N.A4,150],[N.A4,300],[N.G4,300],[N.C5,900],[N.REST,500]];
 function playNote(freq, duration) {
-  if (!audioCtx || freq === 0) return;
-  const now = audioCtx.currentTime;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(freq, now);
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.linearRampToValueAtTime(0.09, now + 0.03);
+  if (!audioCtx || !freq) return;
+  const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = "sine"; osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.09, now + 0.03);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration / 1000) * 1.15);
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start(now);
-  osc.stop(now + (duration / 1000) * 1.15);
+  osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + (duration / 1000) * 1.15);
 }
-
-function scheduleNextNote() {
-  if (!isPlayingMusic) return;
-  const [freq, duration] = melody[noteIndex];
-  playNote(freq, duration);
-  noteIndex = (noteIndex + 1) % melody.length;
-  musicTimer = setTimeout(scheduleNextNote, duration);
-}
-
-function startMusic() {
-  if (isPlayingMusic) return;
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-  userMutedMusic = false;
-  isPlayingMusic = true;
-  musicBtn.textContent = "🔊 Auld Lang Syne: On";
-  musicBtn.setAttribute("aria-pressed", "true");
-  clearTimeout(musicTimer);
-  scheduleNextNote();
-}
-
-function stopMusic(byUser = false) {
-  if (byUser) userMutedMusic = true;
-  isPlayingMusic = false;
-  clearTimeout(musicTimer);
-  musicBtn.textContent = "🔇 Auld Lang Syne: Off";
-  musicBtn.setAttribute("aria-pressed", "false");
-}
-
-musicBtn.addEventListener("click", (e) => {
-  e.stopPropagation();
-  isPlayingMusic ? stopMusic(true) : startMusic();
-});
-
+function scheduleNextNote() { if (!isPlayingMusic) return; const [f, d] = melody[noteIndex]; playNote(f, d); noteIndex = (noteIndex + 1) % melody.length; musicTimer = setTimeout(scheduleNextNote, d); }
+function startMusic() { if (isPlayingMusic) return; audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.state === "suspended" && audioCtx.resume().catch(() => {}); userMutedMusic = false; isPlayingMusic = true; musicBtn.textContent = "🔊 Auld Lang Syne: On"; musicBtn.setAttribute("aria-pressed", "true"); clearTimeout(musicTimer); scheduleNextNote(); }
+function stopMusic(byUser = false) { if (byUser) userMutedMusic = true; isPlayingMusic = false; clearTimeout(musicTimer); musicBtn.textContent = "🔇 Auld Lang Syne: Off"; musicBtn.setAttribute("aria-pressed", "false"); }
+musicBtn.addEventListener("click", e => { e.stopPropagation(); isPlayingMusic ? stopMusic(true) : startMusic(); });
 document.addEventListener("pointerdown", () => { if (!userMutedMusic && !isPlayingMusic) startMusic(); }, { once: true, passive: true });
 document.addEventListener("keydown", () => { if (!userMutedMusic && !isPlayingMusic) startMusic(); }, { once: true });
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden && audioCtx?.state === "running") audioCtx.suspend();
-  else if (!document.hidden && isPlayingMusic && audioCtx?.state === "suspended") audioCtx.resume();
-});
-
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const canvas = document.getElementById("confettiCanvas");
-const ctx = canvas.getContext("2d");
+const canvas = document.getElementById("confettiCanvas"), ctx = canvas.getContext("2d");
 let width = window.innerWidth, height = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-function resizeCanvas() {
-  width = window.innerWidth;
-  height = window.innerHeight;
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.floor(width * dpr);
-  canvas.height = Math.floor(height * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-resizeCanvas();
-window.addEventListener("resize", resizeCanvas);
-
-const palette = ["#ffd166", "#fff3b0", "#f4a261", "#e9c46a", "#e0fbfc", "#c77dff"];
-const particles = [];
-
+function resizeCanvas() { width = window.innerWidth; height = window.innerHeight; dpr = Math.min(window.devicePixelRatio || 1, 2); canvas.width = Math.floor(width * dpr); canvas.height = Math.floor(height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+resizeCanvas(); window.addEventListener("resize", resizeCanvas);
+const palette = ["#ffd166", "#fff3b0", "#f4a261", "#e9c46a", "#e0fbfc", "#c77dff"], particles = [];
 function spawnConfettiBurst(count) {
   if (prefersReducedMotion) return;
-  const rect = statusImage.getBoundingClientRect();
-  const originX = rect.left + rect.width / 2;
-  const originY = rect.top + rect.height / 2;
-  const spreadX = Math.min(140, width * 0.35);
-  const currentBurst = particles.filter(p => !p.ambient).length;
-  const actual = Math.min(count, Math.max(0, 240 - currentBurst));
-  for (let i = 0; i < actual; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const speed = Math.random() * 5.5 + 2;
-    particles.push({
-      x: originX + (Math.random() - 0.5) * spreadX,
-      y: originY + (Math.random() - 0.5) * 40,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 3.2,
-      size: Math.random() * 6 + 3,
-      color: palette[Math.floor(Math.random() * palette.length)],
-      rotation: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.25,
-      life: 1,
-      decay: Math.random() * 0.012 + 0.008
-    });
-  }
+  const r = statusImage.getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height / 2, sp = Math.min(140, width * 0.35);
+  const actual = Math.min(count, Math.max(0, 240 - particles.filter(p => !p.ambient).length));
+  for (let i = 0; i < actual; i++) { const a = Math.random() * Math.PI * 2, spd = Math.random() * 5.5 + 2; particles.push({ x: ox + (Math.random() - 0.5) * sp, y: oy + (Math.random() - 0.5) * 40, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 3.2, size: Math.random() * 6 + 3, color: palette[Math.floor(Math.random() * palette.length)], rotation: Math.random() * Math.PI * 2, vRot: (Math.random() - 0.5) * 0.25, life: 1, decay: Math.random() * 0.012 + 0.008 }); }
 }
-
-for (let i = 0; i < (width < 480 ? 24 : 45); i++) {
-  particles.push({
-    x: Math.random() * width, y: Math.random() * height,
-    vx: (Math.random() - 0.5) * 0.4, vy: Math.random() * 0.7 + 0.25,
-    size: Math.random() * 2.5 + 1, color: "#ffd166", rotation: 0, vRot: 0, life: 1, decay: 0, ambient: true
-  });
-}
-
+for (let i = 0; i < (width < 480 ? 24 : 45); i++) particles.push({ x: Math.random() * width, y: Math.random() * height, vx: (Math.random() - 0.5) * 0.4, vy: Math.random() * 0.7 + 0.25, size: Math.random() * 2.5 + 1, color: "#ffd166", rotation: 0, vRot: 0, life: 1, decay: 0, ambient: true });
 function animateConfetti() {
   ctx.clearRect(0, 0, width, height);
   for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, p.life);
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.rotation);
-    ctx.fillStyle = p.color;
-    if (p.ambient) {
-      ctx.beginPath(); ctx.arc(0, 0, p.size, 0, Math.PI * 2); ctx.fill();
-    } else {
-      ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
-    }
+    const p = particles[i]; ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.translate(p.x, p.y); ctx.rotate(p.rotation); ctx.fillStyle = p.color;
+    if (p.ambient) { ctx.beginPath(); ctx.arc(0, 0, p.size, 0, Math.PI * 2); ctx.fill(); } else { ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65); }
     ctx.restore();
-    if (p.ambient) {
-      p.x += p.vx; p.y += p.vy;
-      if (p.y > height) { p.y = -4; p.x = Math.random() * width; }
-      if (p.x > width) p.x = 0; else if (p.x < 0) p.x = width;
-    } else {
-      p.x += p.vx; p.y += p.vy; p.vy += 0.14; p.vx *= 0.99; p.rotation += p.vRot; p.life -= p.decay;
-      if (p.life <= 0 || p.y > height + 30) particles.splice(i, 1);
-    }
+    if (p.ambient) { p.x += p.vx; p.y += p.vy; if (p.y > height) { p.y = -4; p.x = Math.random() * width; } if (p.x > width) p.x = 0; else if (p.x < 0) p.x = width; }
+    else { p.x += p.vx; p.y += p.vy; p.vy += 0.14; p.vx *= 0.99; p.rotation += p.vRot; p.life -= p.decay; if (p.life <= 0 || p.y > height + 30) particles.splice(i, 1); }
   }
   requestAnimationFrame(animateConfetti);
 }
-
-updateStatusDisplay();
-setInterval(updateStatusDisplay, 1000);
-statusImage.addEventListener("click", handleClick);
-startMusic();
-if (!prefersReducedMotion) animateConfetti();
+updateStatusDisplay(); setInterval(updateStatusDisplay, 1000); statusImage.addEventListener("click", handleClick); startMusic(); if (!prefersReducedMotion) animateConfetti();
 </script>
 </body>
 </html>
