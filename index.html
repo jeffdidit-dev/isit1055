@@ -44,11 +44,6 @@ body {
   cursor: pointer;
   touch-action: manipulation;
 }
-.top-btn:hover, .top-btn:focus-visible {
-  background: rgba(255, 215, 115, 0.28);
-  outline: 2px solid #ffd166;
-  outline-offset: 2px;
-}
 #status { font-size: clamp(48px, 18vw, 84px); line-height: 1.05; margin: 8px 12px; }
 #clock {
   font-size: clamp(24px, 7.5vw, 42px);
@@ -135,361 +130,402 @@ body {
 <audio id="yesSound" src="yes.mp3" preload="auto"></audio>
 <audio id="noSound" src="no.mp3" preload="auto"></audio>
 <script>
-document.getElementById("badge")?.remove();
-let lastStatus = "", timers = [], userMutedMusic = false;
-let isMidnightWindow = false;
+(function () {
+  var lastStatus = "";
+  var timers = [];
+  var userMutedMusic = false;
+  var isMidnightWindow = false;
 
-const trashAnim = document.getElementById("trashAnim");
-const statusImage = document.getElementById("statusImage");
-const statusEl = document.getElementById("status");
-const clockEl = document.getElementById("clock");
+  var trashAnim = document.getElementById("trashAnim");
+  var statusImage = document.getElementById("statusImage");
+  var statusEl = document.getElementById("status");
+  var clockEl = document.getElementById("clock");
+  var musicBtn = document.getElementById("musicBtn");
 
-function clearAnimations() { timers.forEach(t => clearTimeout(t)); timers = []; trashAnim.className = ""; }
-function playClickSound(s) {
-  if (!s) return;
-  try {
-    s.currentTime = 0;
-    const p = s.play();
-    if (p && typeof p.catch === "function") p.catch(() => {});
-  } catch (_) {}
-}
-
-function updateStatusDisplay() {
-  const now = new Date();
-  const h = now.getHours();
-  const m = now.getMinutes();
-  const is1055 = (h === 10 || h === 22) && m === 55;
-  const next = is1055 ? "yes" : "no";
-
-  clockEl.textContent = now.toLocaleTimeString();
-  isMidnightWindow = h === 0 && m <= 30;
-
-  if (next !== lastStatus) {
-    lastStatus = next;
-    statusEl.textContent = is1055 ? "Yes" : "No";
-    const nextSrc = is1055 ? "yes.PNG" : "no.PNG";
-    if (statusImage.getAttribute("src") !== nextSrc) {
-      statusImage.src = nextSrc;
-    }
-    if (is1055) spawnConfettiBurst(90);
+  function clearAnimations() {
+    for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]);
+    timers = [];
+    trashAnim.className = "";
   }
-}
 
-function handleClick() {
-  clearAnimations();
-  if (lastStatus === "yes") {
-    trashAnim.className = "bounce";
-    playClickSound(document.getElementById("yesSound"));
-    spawnConfettiBurst(80);
-    launchFireworkRocket(true);
-  } else {
-    playClickSound(document.getElementById("noSound"));
-    spawnConfettiBurst(16);
-    trashAnim.className = "smash";
-    timers.push(
-      setTimeout(() => trashAnim.className = "shake-slow", 200),
-      setTimeout(() => trashAnim.className = "jump-small", 3000),
-      setTimeout(() => trashAnim.className = "shake-fast", 3600),
-      setTimeout(() => trashAnim.className = "jump-small", 4200),
-      setTimeout(() => trashAnim.className = "shake-soft", 4800),
-      setTimeout(() => trashAnim.className = "shake-fast", 5750),
-      setTimeout(() => trashAnim.className = "jump-small", 6200),
-      setTimeout(() => trashAnim.className = "shake-small", 6800),
-      setTimeout(() => trashAnim.className = "shake-soft", 7300),
-      setTimeout(() => trashAnim.className = "jump-big", 8000)
-    );
+  function playClickSound(s) {
+    if (!s) return;
+    try {
+      s.currentTime = 0;
+      var p = s.play();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
   }
-}
 
-/* ===== MUSIC ===== */
-let audioCtx = null, isPlayingMusic = false, noteIndex = 0, musicTimer = null;
-const musicBtn = document.getElementById("musicBtn");
-const N = { G4: 392, A4: 440, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, REST: 0 };
-const melody = [[N.G4,300],[N.C5,450],[N.C5,150],[N.C5,300],[N.E5,300],[N.D5,450],[N.C5,150],[N.D5,300],[N.E5,300],[N.C5,450],[N.C5,150],[N.E5,300],[N.G5,600],[N.A4,900],[N.G4,300],[N.C5,450],[N.C5,150],[N.C5,300],[N.E5,300],[N.D5,450],[N.C5,150],[N.D5,300],[N.D5,300],[N.C5,450],[N.A4,150],[N.A4,300],[N.G4,300],[N.C5,900],[N.REST,500]];
+  function updateStatusDisplay() {
+    var now = new Date();
+    var h = now.getHours();
+    var m = now.getMinutes();
+    var is1055 = (h === 10 || h === 22) && m === 55;
+    var next = is1055 ? "yes" : "no";
 
-function resumeAudioCtx() {
-  if (!audioCtx) return;
-  try {
-    if (audioCtx.state === "suspended") {
-      const r = audioCtx.resume();
-      if (r && typeof r.catch === "function") r.catch(() => {});
+    clockEl.textContent = now.toLocaleTimeString();
+    isMidnightWindow = (h === 0 && m <= 30);
+
+    if (next !== lastStatus) {
+      lastStatus = next;
+      statusEl.textContent = is1055 ? "Yes" : "No";
+      var nextSrc = is1055 ? "yes.PNG" : "no.PNG";
+      if (statusImage.getAttribute("src") !== nextSrc) {
+        statusImage.src = nextSrc;
+      }
+      if (is1055) spawnConfettiBurst(90);
     }
-  } catch (_) {}
-}
+  }
 
-function playNote(freq, duration) {
-  if (!audioCtx || !freq) return;
-  try {
-    const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-    osc.type = "sine"; osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.09, now + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration / 1000) * 1.15);
-    osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + (duration / 1000) * 1.15);
-  } catch (_) {}
-}
-
-function playFireworkBoom() {
-  if (!audioCtx || audioCtx.state !== "running" || userMutedMusic) return;
-  try {
-    const now = audioCtx.currentTime;
-    const bufferSize = Math.floor(audioCtx.sampleRate * 0.25);
-    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.2);
+  function handleClick() {
+    clearAnimations();
+    if (lastStatus === "yes") {
+      trashAnim.className = "bounce";
+      playClickSound(document.getElementById("yesSound"));
+      spawnConfettiBurst(80);
+      launchFireworkRocket(true);
+    } else {
+      playClickSound(document.getElementById("noSound"));
+      spawnConfettiBurst(16);
+      trashAnim.className = "smash";
+      timers.push(
+        setTimeout(function () { trashAnim.className = "shake-slow"; }, 200),
+        setTimeout(function () { trashAnim.className = "jump-small"; }, 3000),
+        setTimeout(function () { trashAnim.className = "shake-fast"; }, 3600),
+        setTimeout(function () { trashAnim.className = "jump-small"; }, 4200),
+        setTimeout(function () { trashAnim.className = "shake-soft"; }, 4800),
+        setTimeout(function () { trashAnim.className = "shake-fast"; }, 5750),
+        setTimeout(function () { trashAnim.className = "jump-small"; }, 6200),
+        setTimeout(function () { trashAnim.className = "shake-small"; }, 6800),
+        setTimeout(function () { trashAnim.className = "shake-soft"; }, 7300),
+        setTimeout(function () { trashAnim.className = "jump-big"; }, 8000)
+      );
     }
-    const noise = audioCtx.createBufferSource();
-    noise.buffer = buffer;
-    const filter = audioCtx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(420, now);
-    filter.frequency.exponentialRampToValueAtTime(75, now + 0.24);
-    const gain = audioCtx.createGain();
-    gain.gain.setValueAtTime(0.08, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(audioCtx.destination);
-    noise.start(now);
-  } catch (_) {}
-}
+  }
 
-function scheduleNextNote() {
-  if (!isPlayingMusic) return;
-  const [f, d] = melody[noteIndex];
-  playNote(f, d);
-  noteIndex = (noteIndex + 1) % melody.length;
-  musicTimer = setTimeout(scheduleNextNote, d);
-}
+  /* ===== MUSIC ===== */
+  var audioCtx = null, isPlayingMusic = false, noteIndex = 0, musicTimer = null;
+  var N = { G4: 392, A4: 440, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, REST: 0 };
+  var melody = [
+    [N.G4,300],[N.C5,450],[N.C5,150],[N.C5,300],[N.E5,300],[N.D5,450],[N.C5,150],[N.D5,300],[N.E5,300],
+    [N.C5,450],[N.C5,150],[N.E5,300],[N.G5,600],[N.A4,900],[N.G4,300],[N.C5,450],[N.C5,150],[N.C5,300],
+    [N.E5,300],[N.D5,450],[N.C5,150],[N.D5,300],[N.D5,300],[N.C5,450],[N.A4,150],[N.A4,300],[N.G4,300],
+    [N.C5,900],[N.REST,500]
+  ];
 
-function startMusic() {
-  if (isPlayingMusic) return;
-  try {
-    const Ctor = window.AudioContext || window.webkitAudioContext;
-    if (!Ctor) return;
-    audioCtx = audioCtx || new Ctor();
-    resumeAudioCtx();
-    userMutedMusic = false;
-    isPlayingMusic = true;
-    musicBtn.textContent = "🔊 Auld Lang Syne: On";
-    musicBtn.setAttribute("aria-pressed", "true");
+  function resumeAudioCtx() {
+    if (!audioCtx) return;
+    try {
+      if (audioCtx.state === "suspended") {
+        var r = audioCtx.resume();
+        if (r && r.catch) r.catch(function () {});
+      }
+    } catch (e) {}
+  }
+
+  function playNote(freq, duration) {
+    if (!audioCtx || !freq) return;
+    try {
+      var now = audioCtx.currentTime;
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.09, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration / 1000) * 1.15);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + (duration / 1000) * 1.15);
+    } catch (e) {}
+  }
+
+  function playFireworkBoom() {
+    if (!audioCtx || audioCtx.state !== "running" || userMutedMusic) return;
+    try {
+      var now = audioCtx.currentTime;
+      var bufferSize = Math.floor(audioCtx.sampleRate * 0.25);
+      var buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      var data = buffer.getChannelData(0);
+      for (var i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.2);
+      }
+      var noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+      var filter = audioCtx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(420, now);
+      filter.frequency.exponentialRampToValueAtTime(75, now + 0.24);
+      var gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+    } catch (e) {}
+  }
+
+  function scheduleNextNote() {
+    if (!isPlayingMusic) return;
+    var item = melody[noteIndex];
+    playNote(item[0], item[1]);
+    noteIndex = (noteIndex + 1) % melody.length;
+    musicTimer = setTimeout(scheduleNextNote, item[1]);
+  }
+
+  function startMusic() {
+    if (isPlayingMusic) return;
+    try {
+      var Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return;
+      audioCtx = audioCtx || new Ctor();
+      resumeAudioCtx();
+      userMutedMusic = false;
+      isPlayingMusic = true;
+      musicBtn.textContent = "🔊 Auld Lang Syne: On";
+      musicBtn.setAttribute("aria-pressed", "true");
+      clearTimeout(musicTimer);
+      scheduleNextNote();
+    } catch (e) {}
+  }
+
+  function stopMusic(byUser) {
+    if (byUser) userMutedMusic = true;
+    isPlayingMusic = false;
     clearTimeout(musicTimer);
-    scheduleNextNote();
-  } catch (_) {}
-}
-
-function stopMusic(byUser = false) {
-  if (byUser) userMutedMusic = true;
-  isPlayingMusic = false;
-  clearTimeout(musicTimer);
-  musicBtn.textContent = "🔇 Auld Lang Syne: Off";
-  musicBtn.setAttribute("aria-pressed", "false");
-}
-
-musicBtn.addEventListener("click", e => { e.stopPropagation(); isPlayingMusic ? stopMusic(true) : startMusic(); });
-document.addEventListener("pointerdown", () => { if (!userMutedMusic && !isPlayingMusic) startMusic(); else resumeAudioCtx(); }, { passive: true });
-document.addEventListener("keydown", () => { if (!userMutedMusic && !isPlayingMusic) startMusic(); else resumeAudioCtx(); });
-
-/* ===== CONFETTI + MIDNIGHT FIREWORKS ===== */
-const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const canvas = document.getElementById("confettiCanvas"), ctx = canvas.getContext("2d");
-let width = window.innerWidth, height = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-function resizeCanvas() {
-  width = window.innerWidth;
-  height = window.innerHeight;
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.floor(width * dpr);
-  canvas.height = Math.floor(height * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-resizeCanvas();
-window.addEventListener("resize", resizeCanvas);
-
-const palette = ["#ffd166", "#fff3b0", "#ff4d6d", "#4cc9f0", "#e0fbfc", "#c77dff", "#34c759"];
-const particles = [];
-const rockets = [];
-const MAX_PARTICLES = 650;
-
-function spawnConfettiBurst(count) {
-  if (prefersReducedMotion) return;
-  const r = statusImage.getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height / 2, sp = Math.min(140, width * 0.35);
-  const actual = Math.min(count, Math.max(0, MAX_PARTICLES - particles.length));
-  for (let i = 0; i < actual; i++) {
-    const a = Math.random() * Math.PI * 2, spd = Math.random() * 5.5 + 2;
-    particles.push({
-      kind: "confetti",
-      x: ox + (Math.random() - 0.5) * sp,
-      y: oy + (Math.random() - 0.5) * 40,
-      vx: Math.cos(a) * spd,
-      vy: Math.sin(a) * spd - 3.2,
-      size: Math.random() * 6 + 3,
-      color: palette[Math.floor(Math.random() * palette.length)],
-      rotation: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.25,
-      life: 1,
-      decay: Math.random() * 0.012 + 0.008
-    });
+    musicBtn.textContent = "🔇 Auld Lang Syne: Off";
+    musicBtn.setAttribute("aria-pressed", "false");
   }
-}
 
-function launchFireworkRocket(withSound = false) {
-  if (prefersReducedMotion) return;
-  const color = palette[Math.floor(Math.random() * palette.length)];
-  const startX = width * (0.12 + Math.random() * 0.76);
-  const targetY = height * (0.12 + Math.random() * 0.36);
-  rockets.push({
-    x: startX,
-    y: height + 10,
-    vx: (Math.random() - 0.5) * 1.4,
-    vy: -(Math.random() * 4.5 + 8.5),
-    targetY,
-    color,
-    trail: [],
-    withSound
+  musicBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (isPlayingMusic) stopMusic(true);
+    else startMusic();
   });
-}
+  document.addEventListener("pointerdown", function () {
+    if (!userMutedMusic && !isPlayingMusic) startMusic();
+    else resumeAudioCtx();
+  }, { passive: true });
+  document.addEventListener("keydown", function () {
+    if (!userMutedMusic && !isPlayingMusic) startMusic();
+    else resumeAudioCtx();
+  });
 
-function explodeFirework(x, y, color, withSound = false, isSecondary = false) {
-  const count = isSecondary ? 18 : (width < 480 ? 46 : 78);
-  const baseSpeed = isSecondary ? 2.4 : 4.8;
-  for (let i = 0; i < count; i++) {
-    if (particles.length >= MAX_PARTICLES) particles.shift();
-    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
-    const speed = (Math.random() * 0.75 + 0.35) * baseSpeed;
-    const sparkColor = Math.random() < 0.22 ? "#fff8e7" : color;
-    particles.push({
-      kind: "spark",
-      x,
-      y,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      size: isSecondary ? 2 : Math.random() * 3 + 1.8,
-      color: sparkColor,
+  /* ===== CONFETTI + MIDNIGHT FIREWORKS ===== */
+  var prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var canvas = document.getElementById("confettiCanvas");
+  var ctx = canvas.getContext("2d");
+  var width = window.innerWidth, height = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resizeCanvas() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resizeCanvas();
+  window.addEventListener("resize", resizeCanvas);
+
+  var palette = ["#ffd166", "#fff3b0", "#ff4d6d", "#4cc9f0", "#e0fbfc", "#c77dff", "#34c759"];
+  var particles = [];
+  var rockets = [];
+  var MAX_PARTICLES = 650;
+
+  function spawnConfettiBurst(count) {
+    if (prefersReducedMotion) return;
+    var r = statusImage.getBoundingClientRect();
+    var ox = r.left + r.width / 2, oy = r.top + r.height / 2, sp = Math.min(140, width * 0.35);
+    var ambientCount = 0;
+    for (var k = 0; k < particles.length; k++) if (particles[k].kind === "ambient") ambientCount++;
+    var actual = Math.min(count, Math.max(0, MAX_PARTICLES - particles.length));
+    for (var i = 0; i < actual; i++) {
+      var a = Math.random() * Math.PI * 2, spd = Math.random() * 5.5 + 2;
+      particles.push({
+        kind: "confetti",
+        x: ox + (Math.random() - 0.5) * sp,
+        y: oy + (Math.random() - 0.5) * 40,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 3.2,
+        size: Math.random() * 6 + 3,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        rotation: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.25,
+        life: 1,
+        decay: Math.random() * 0.012 + 0.008
+      });
+    }
+  }
+
+  function launchFireworkRocket(withSound) {
+    if (prefersReducedMotion) return;
+    var color = palette[Math.floor(Math.random() * palette.length)];
+    var startX = width * (0.12 + Math.random() * 0.76);
+    var targetY = height * (0.12 + Math.random() * 0.36);
+    rockets.push({
+      x: startX,
+      y: height + 10,
+      vx: (Math.random() - 0.5) * 1.4,
+      vy: -(Math.random() * 4.5 + 8.5),
+      targetY: targetY,
+      color: color,
       trail: [],
-      life: 1,
-      decay: Math.random() * 0.016 + 0.012,
-      crackle: !isSecondary && Math.random() < 0.14
+      withSound: !!withSound
     });
   }
-  if (withSound) playFireworkBoom();
-}
 
-for (let i = 0; i < (width < 480 ? 24 : 45); i++) {
-  particles.push({
-    kind: "ambient",
-    x: Math.random() * width,
-    y: Math.random() * height,
-    vx: (Math.random() - 0.5) * 0.4,
-    vy: Math.random() * 0.7 + 0.25,
-    size: Math.random() * 2.5 + 1,
-    color: "#ffd166",
-    life: 1
-  });
-}
-
-let lastFrenzyLaunch = 0;
-function animateCanvas(nowMs = performance.now()) {
-  ctx.clearRect(0, 0, width, height);
-
-  if (!prefersReducedMotion && isMidnightWindow && nowMs - lastFrenzyLaunch > 140) {
-    lastFrenzyLaunch = nowMs;
-    const volley = width < 480 ? 2 : 3;
-    for (let v = 0; v < volley; v++) {
-      launchFireworkRocket(v === 0 && Math.random() < 0.45);
+  function explodeFirework(x, y, color, withSound, isSecondary) {
+    var count = isSecondary ? 18 : (width < 480 ? 46 : 78);
+    var baseSpeed = isSecondary ? 2.4 : 4.8;
+    for (var i = 0; i < count; i++) {
+      if (particles.length >= MAX_PARTICLES) particles.shift();
+      var angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+      var speed = (Math.random() * 0.75 + 0.35) * baseSpeed;
+      var sparkColor = Math.random() < 0.22 ? "#fff8e7" : color;
+      particles.push({
+        kind: "spark",
+        x: x,
+        y: y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: isSecondary ? 2 : Math.random() * 3 + 1.8,
+        color: sparkColor,
+        trail: [],
+        life: 1,
+        decay: Math.random() * 0.016 + 0.012,
+        crackle: !isSecondary && Math.random() < 0.14
+      });
     }
+    if (withSound) playFireworkBoom();
   }
 
-  for (let i = rockets.length - 1; i >= 0; i--) {
-    const r = rockets[i];
-    r.trail.push({ x: r.x, y: r.y });
-    if (r.trail.length > 8) r.trail.shift();
-
-    ctx.save();
-    ctx.strokeStyle = r.color;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    r.trail.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
-    ctx.stroke();
-
-    ctx.fillStyle = "#fff8e7";
-    ctx.beginPath();
-    ctx.arc(r.x, r.y, 3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    r.x += r.vx;
-    r.y += r.vy;
-    r.vy += 0.14;
-
-    if (r.vy >= -1.2 || r.y <= r.targetY) {
-      explodeFirework(r.x, r.y, r.color, r.withSound, false);
-      rockets.splice(i, 1);
-    }
+  for (var aIdx = 0; aIdx < (width < 480 ? 24 : 45); aIdx++) {
+    particles.push({
+      kind: "ambient",
+      x: Math.random() * width,
+      y: Math.random() * height,
+      vx: (Math.random() - 0.5) * 0.4,
+      vy: Math.random() * 0.7 + 0.25,
+      size: Math.random() * 2.5 + 1,
+      color: "#ffd166",
+      life: 1
+    });
   }
 
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, p.life);
+  var lastFrenzyLaunch = 0;
+  function animateCanvas(nowMs) {
+    if (typeof nowMs !== "number") nowMs = Date.now();
+    ctx.clearRect(0, 0, width, height);
 
-    if (p.kind === "ambient") {
-      ctx.fillStyle = p.color;
+    if (!prefersReducedMotion && isMidnightWindow && nowMs - lastFrenzyLaunch > 140) {
+      lastFrenzyLaunch = nowMs;
+      var volley = width < 480 ? 2 : 3;
+      for (var v = 0; v < volley; v++) {
+        launchFireworkRocket(v === 0 && Math.random() < 0.45);
+      }
+    }
+
+    for (var i = rockets.length - 1; i >= 0; i--) {
+      var r = rockets[i];
+      r.trail.push({ x: r.x, y: r.y });
+      if (r.trail.length > 8) r.trail.shift();
+
+      ctx.save();
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      for (var t = 0; t < r.trail.length; t++) {
+        if (t === 0) ctx.moveTo(r.trail[t].x, r.trail[t].y);
+        else ctx.lineTo(r.trail[t].x, r.trail[t].y);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = "#fff8e7";
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 3, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
-      p.x += p.vx;
-      p.y += p.vy;
-      if (p.y > height) { p.y = -4; p.x = Math.random() * width; }
-      if (p.x > width) p.x = 0; else if (p.x < 0) p.x = width;
-    } else if (p.kind === "spark") {
-      p.trail.push({ x: p.x, y: p.y });
-      if (p.trail.length > 5) p.trail.shift();
-      ctx.strokeStyle = p.color;
-      ctx.lineWidth = p.size;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      p.trail.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
-      ctx.stroke();
-      ctx.restore();
 
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.08;
-      p.vx *= 0.975;
-      p.vy *= 0.975;
-      p.life -= p.decay;
+      r.x += r.vx;
+      r.y += r.vy;
+      r.vy += 0.14;
 
-      if (p.crackle && p.life < 0.35 && p.life > 0.25) {
-        p.crackle = false;
-        explodeFirework(p.x, p.y, "#fff3b0", false, true);
+      if (r.vy >= -1.2 || r.y <= r.targetY) {
+        explodeFirework(r.x, r.y, r.color, r.withSound, false);
+        rockets.splice(i, 1);
       }
-      if (p.life <= 0) particles.splice(i, 1);
-    } else {
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rotation);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
-      ctx.restore();
-
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.14;
-      p.vx *= 0.99;
-      p.rotation += p.vRot;
-      p.life -= p.decay;
-      if (p.life <= 0 || p.y > height + 30) particles.splice(i, 1);
     }
+
+    for (var j = particles.length - 1; j >= 0; j--) {
+      var p = particles[j];
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life);
+
+      if (p.kind === "ambient") {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.y > height) { p.y = -4; p.x = Math.random() * width; }
+        if (p.x > width) p.x = 0; else if (p.x < 0) p.x = width;
+      } else if (p.kind === "spark") {
+        p.trail.push({ x: p.x, y: p.y });
+        if (p.trail.length > 5) p.trail.shift();
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = p.size;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        for (var st = 0; st < p.trail.length; st++) {
+          if (st === 0) ctx.moveTo(p.trail[st].x, p.trail[st].y);
+          else ctx.lineTo(p.trail[st].x, p.trail[st].y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.08;
+        p.vx *= 0.975;
+        p.vy *= 0.975;
+        p.life -= p.decay;
+
+        if (p.crackle && p.life < 0.35 && p.life > 0.25) {
+          p.crackle = false;
+          explodeFirework(p.x, p.y, "#fff3b0", false, true);
+        }
+        if (p.life <= 0) particles.splice(j, 1);
+      } else {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+        ctx.restore();
+
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.14;
+        p.vx *= 0.99;
+        p.rotation += p.vRot;
+        p.life -= p.decay;
+        if (p.life <= 0 || p.y > height + 30) particles.splice(j, 1);
+      }
+    }
+
+    requestAnimationFrame(animateCanvas);
   }
 
-  requestAnimationFrame(animateCanvas);
-}
-
-updateStatusDisplay();
-setInterval(updateStatusDisplay, 1000);
-statusImage.addEventListener("click", handleClick);
-if (!prefersReducedMotion) requestAnimationFrame(animateCanvas);
+  updateStatusDisplay();
+  setInterval(updateStatusDisplay, 1000);
+  statusImage.addEventListener("click", handleClick);
+  if (!prefersReducedMotion) requestAnimationFrame(animateCanvas);
+})();
 </script>
 </body>
 </html>
