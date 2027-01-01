@@ -2,36 +2,119 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>Is it 10:55?</title>
 
 <link rel="icon" type="image/png" href="icon.png" />
 
 <style>
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
 body {
   font-family: Arial, sans-serif;
-  background: black;
-  color: white;
+  background: radial-gradient(circle at top, #1b1530 0%, #07070c 65%, #000 100%);
+  color: #fff8e7;
   text-align: center;
-  padding-top: 50px;
+  margin: 0;
+  min-height: 100dvh;
+  padding:
+    max(16px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ===== CONFETTI CANVAS ===== */
+#confettiCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ===== TOP BAR / MUSIC TOGGLE ===== */
+#topBar {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+  z-index: 10000;
+}
+
+#musicBtn {
+  background: rgba(255, 215, 115, 0.14);
+  color: #ffe8a3;
+  border: 1px solid rgba(255, 215, 115, 0.45);
+  border-radius: 999px;
+  padding: 10px 16px;
+  min-height: 44px;
+  font-size: clamp(13px, 3.5vw, 14px);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.2s, box-shadow 0.2s, transform 0.1s;
+  box-shadow: 0 0 12px rgba(255, 200, 80, 0.15);
+}
+
+#musicBtn:hover,
+#musicBtn:focus-visible {
+  background: rgba(255, 215, 115, 0.28);
+  outline: 2px solid #ffd166;
+  outline-offset: 2px;
+}
+
+#musicBtn:active {
+  transform: scale(0.97);
+}
+
+#badge {
+  display: inline-block;
+  font-size: clamp(11px, 3vw, 13px);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffd166;
+  border: 1px solid rgba(255, 209, 102, 0.4);
+  background: rgba(255, 209, 102, 0.08);
+  padding: 6px 14px;
+  border-radius: 999px;
+  margin-bottom: 10px;
 }
 
 #status {
-  font-size: 80px;
-  margin: 20px;
+  font-size: clamp(48px, 18vw, 84px);
+  line-height: 1.05;
+  margin: 8px 12px;
+  text-shadow: 0 0 24px rgba(255, 210, 105, 0.35);
 }
 
 #clock {
-  font-size: 40px;
-  margin: 20px;
+  font-size: clamp(24px, 7.5vw, 42px);
+  line-height: 1.2;
+  margin: 8px 12px 16px;
+  color: #f6e7c1;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ===== TRASH WRAPPER ===== */
 #trashWrapper {
   position: relative;
-  display: inline-block;
-  margin-top: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(10px, 3vw, 18px);
+  border-radius: 24px;
+  background: radial-gradient(circle, rgba(255, 215, 120, 0.14) 0%, transparent 72%);
+  max-width: 100%;
 }
 
 #trashAnim {
@@ -40,9 +123,14 @@ body {
 }
 
 #statusImage {
-  width: 300px;
+  width: min(300px, 72vw);
+  max-width: 300px;
+  height: auto;
   cursor: pointer;
   display: block;
+  touch-action: manipulation;
+  user-select: none;
+  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.65));
 }
 
 /* ===== ANIMATIONS ===== */
@@ -94,7 +182,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #trashAnim {
+  #confettiCanvas, #trashAnim {
     animation: none !important;
   }
 }
@@ -103,6 +191,13 @@ body {
 
 <body>
 
+<canvas id="confettiCanvas"></canvas>
+
+<div id="topBar">
+  <button id="musicBtn" type="button" aria-pressed="false">🔇 Auld Lang Syne: Off</button>
+</div>
+
+<div id="badge">✨ New Year's Eve Edition ✨</div>
 <div id="status">Loading...</div>
 <div id="clock">--:--:--</div>
 
@@ -153,6 +248,9 @@ function updateStatusDisplay() {
     lastStatus = nextStatus;
     statusEl.textContent = is1055 ? "Yes" : "No";
     statusImage.src = is1055 ? "yes.PNG" : "no.PNG";
+    if (is1055) {
+      spawnConfettiBurst(90);
+    }
   }
 }
 
@@ -163,8 +261,10 @@ function handleClick() {
   if (lastStatus === "yes") {
     trashAnim.className = "bounce";
     playClickSound(document.getElementById("yesSound"));
+    spawnConfettiBurst(80);
   } else {
     playClickSound(document.getElementById("noSound"));
+    spawnConfettiBurst(16);
 
     trashAnim.className = "smash";
 
@@ -181,10 +281,215 @@ function handleClick() {
   }
 }
 
+/* ===== AULD LANG SYNE (WEB AUDIO SYNTH) ===== */
+let audioCtx = null;
+let isPlayingMusic = false;
+let noteIndex = 0;
+let musicTimer = null;
+const musicBtn = document.getElementById("musicBtn");
+
+const N = {
+  C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00,
+  A4: 440.00, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, REST: 0
+};
+
+const melody = [
+  [N.G4, 300],
+  [N.C5, 450], [N.C5, 150], [N.C5, 300], [N.E5, 300],
+  [N.D5, 450], [N.C5, 150], [N.D5, 300], [N.E5, 300],
+  [N.C5, 450], [N.C5, 150], [N.E5, 300], [N.G5, 600],
+  [N.A4, 900], [N.G4, 300],
+  [N.C5, 450], [N.C5, 150], [N.C5, 300], [N.E5, 300],
+  [N.D5, 450], [N.C5, 150], [N.D5, 300], [N.D5, 300],
+  [N.C5, 450], [N.A4, 150], [N.A4, 300], [N.G4, 300],
+  [N.C5, 900], [N.REST, 500]
+];
+
+function playNote(freq, duration) {
+  if (!audioCtx || freq === 0) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(freq, now);
+
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.09, now + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration / 1000) * 1.15);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start(now);
+  osc.stop(now + (duration / 1000) * 1.15);
+}
+
+function scheduleNextNote() {
+  if (!isPlayingMusic) return;
+  const [freq, duration] = melody[noteIndex];
+  playNote(freq, duration);
+  noteIndex = (noteIndex + 1) % melody.length;
+  musicTimer = setTimeout(scheduleNextNote, duration);
+}
+
+function startMusic() {
+  if (isPlayingMusic) return;
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+  isPlayingMusic = true;
+  musicBtn.textContent = "🔊 Auld Lang Syne: On";
+  musicBtn.setAttribute("aria-pressed", "true");
+  scheduleNextNote();
+}
+
+function stopMusic() {
+  isPlayingMusic = false;
+  clearTimeout(musicTimer);
+  musicBtn.textContent = "🔇 Auld Lang Syne: Off";
+  musicBtn.setAttribute("aria-pressed", "false");
+}
+
+musicBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (isPlayingMusic) {
+    stopMusic();
+  } else {
+    startMusic();
+  }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && audioCtx && audioCtx.state === "running") {
+    audioCtx.suspend();
+  } else if (!document.hidden && isPlayingMusic && audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+});
+
+/* ===== NEW YEAR'S CONFETTI & SPARKLES ===== */
+const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const canvas = document.getElementById("confettiCanvas");
+const ctx = canvas.getContext("2d");
+
+let width = window.innerWidth;
+let height = window.innerHeight;
+let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+function resizeCanvas() {
+  width = window.innerWidth;
+  height = window.innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(width * dpr);
+  canvas.height = Math.floor(height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+const palette = ["#ffd166", "#fff3b0", "#f4a261", "#e9c46a", "#e0fbfc", "#c77dff"];
+const particles = [];
+const MAX_BURST_PARTICLES = 240;
+
+function spawnConfettiBurst(count) {
+  if (prefersReducedMotion) return;
+  const rect = statusImage.getBoundingClientRect();
+  const originX = rect.left + rect.width / 2;
+  const originY = rect.top + rect.height / 2;
+  const spreadX = Math.min(140, width * 0.35);
+
+  const currentBurstCount = particles.filter(p => !p.ambient).length;
+  const allowed = Math.max(0, MAX_BURST_PARTICLES - currentBurstCount);
+  const actualCount = Math.min(count, allowed);
+
+  for (let i = 0; i < actualCount; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 5.5 + 2;
+    particles.push({
+      x: originX + (Math.random() - 0.5) * spreadX,
+      y: originY + (Math.random() - 0.5) * 40,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 3.2,
+      size: Math.random() * 6 + 3,
+      color: palette[Math.floor(Math.random() * palette.length)],
+      rotation: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.25,
+      life: 1,
+      decay: Math.random() * 0.012 + 0.008
+    });
+  }
+}
+
+const ambientCount = width < 480 ? 24 : 45;
+for (let i = 0; i < ambientCount; i++) {
+  particles.push({
+    x: Math.random() * width,
+    y: Math.random() * height,
+    vx: (Math.random() - 0.5) * 0.4,
+    vy: Math.random() * 0.7 + 0.25,
+    size: Math.random() * 2.5 + 1,
+    color: "#ffd166",
+    rotation: 0,
+    vRot: 0,
+    life: 1,
+    decay: 0,
+    ambient: true
+  });
+}
+
+function animateConfetti() {
+  ctx.clearRect(0, 0, width, height);
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rotation);
+    ctx.fillStyle = p.color;
+    if (p.ambient) {
+      ctx.beginPath();
+      ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+    }
+    ctx.restore();
+
+    if (p.ambient) {
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.y > height) { p.y = -4; p.x = Math.random() * width; }
+      if (p.x > width) p.x = 0;
+      if (p.x < 0) p.x = width;
+    } else {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.14;
+      p.vx *= 0.99;
+      p.rotation += p.vRot;
+      p.life -= p.decay;
+      if (p.life <= 0 || p.y > height + 30) {
+        particles.splice(i, 1);
+      }
+    }
+  }
+
+  requestAnimationFrame(animateConfetti);
+}
+
 /* ===== INIT ===== */
 updateStatusDisplay();
 setInterval(updateStatusDisplay, 1000);
 statusImage.addEventListener("click", handleClick);
+if (!prefersReducedMotion) {
+  animateConfetti();
+}
 </script>
 
 </body>
