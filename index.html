@@ -36,10 +36,35 @@ body {
   touch-action: manipulation;
 }
 #status { font-size: clamp(48px, 18vw, 84px); line-height: 1.05; margin: 8px 12px; }
-#clock { font-size: clamp(24px, 7.5vw, 42px); line-height: 1.2; margin: 8px 12px 16px; color: #f6e7c1; font-variant-numeric: tabular-nums; }
-#trashWrapper { position: relative; display: inline-flex; align-items: center; justify-content: center; padding: clamp(10px, 3vw, 18px); border-radius: 24px; max-width: 100%; }
+#clock {
+  font-size: clamp(24px, 7.5vw, 42px);
+  line-height: 1.2;
+  margin: 8px 12px clamp(56px, 14vw, 84px);
+  color: #f6e7c1;
+  font-variant-numeric: tabular-nums;
+}
+#trashWrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(10px, 3vw, 18px);
+  margin-top: 8px;
+  border-radius: 24px;
+  max-width: 100%;
+}
 #trashAnim { position: relative; display: inline-block; transform-origin: center 88%; }
-#partyHat { position: absolute; top: -16%; left: 50%; width: 44%; height: auto; transform: translateX(-50%) rotate(-8deg); transform-origin: 50% 95%; pointer-events: none; z-index: 3; }
+#partyHat {
+  position: absolute;
+  top: -12%;
+  left: 50%;
+  width: 34%;
+  height: auto;
+  transform: translateX(-50%) rotate(-8deg);
+  transform-origin: 50% 95%;
+  pointer-events: none;
+  z-index: 3;
+}
 #statusImage { width: min(300px, 72vw); max-width: 300px; height: auto; cursor: pointer; display: block; touch-action: manipulation; user-select: none; }
 .smash { animation: smash 0.2s ease forwards; }
 .shake-slow { animation: shake 1s infinite; }
@@ -145,7 +170,4 @@ function animateConfetti() {
   }
   requestAnimationFrame(animateConfetti);
 }
-updateStatusDisplay(); setInterval(updateStatusDisplay, 1000); statusImage.addEventListener("click", handleClick); startMusic(); if (!prefersReducedMotion) animateConfetti();
-</script>
-</body>
-</html>
+updateStatusDisplay(); setInterval(updateStatusDisplay, 10
