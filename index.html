@@ -109,7 +109,7 @@ body {
 (function () {
   var lastStatus = "";
   var timers = [];
-  var isMidnightWindow = false;
+  var isFireworksWindow = false;
 
   var trashAnim = document.getElementById("trashAnim");
   var statusImage = document.getElementById("statusImage");
@@ -133,13 +133,16 @@ body {
 
   function updateStatusDisplay() {
     var now = new Date();
+    var month = now.getMonth(); // 0 = January
+    var date = now.getDate();
     var h = now.getHours();
     var m = now.getMinutes();
     var is1055 = (h === 10 || h === 22) && m === 55;
     var next = is1055 ? "yes" : "no";
 
     clockEl.textContent = now.toLocaleTimeString();
-    isMidnightWindow = (h === 0 && m <= 30);
+    // Fireworks run from 12:00 AM Jan 1 through 11:59:59 PM Jan 2
+    isFireworksWindow = (month === 0 && (date === 1 || date === 2));
 
     if (next !== lastStatus) {
       lastStatus = next;
@@ -290,7 +293,7 @@ body {
     }
   });
 
-  /* ===== CONFETTI + MIDNIGHT FIREWORKS ===== */
+  /* ===== CONFETTI + NEW YEAR FIREWORKS ===== */
   var prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var canvas = document.getElementById("confettiCanvas");
   var ctx = canvas.getContext("2d");
@@ -395,7 +398,7 @@ body {
     if (typeof nowMs !== "number") nowMs = Date.now();
     ctx.clearRect(0, 0, width, height);
 
-    if (!prefersReducedMotion && isMidnightWindow && nowMs - lastFrenzyLaunch > 140) {
+    if (!prefersReducedMotion && isFireworksWindow && nowMs - lastFrenzyLaunch > 140) {
       lastFrenzyLaunch = nowMs;
       var volley = width < 480 ? 2 : 3;
       for (var v = 0; v < volley; v++) {
