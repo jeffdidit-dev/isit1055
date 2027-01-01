@@ -153,6 +153,7 @@ body {
   }
 
   function handleClick() {
+    unlockAndPlay();
     clearAnimations();
     if (lastStatus === "yes") {
       trashAnim.className = "bounce";
@@ -178,7 +179,7 @@ body {
     }
   }
 
-  /* ===== MUSIC (AUTOPLAY) ===== */
+  /* ===== MUSIC (FIXED MOBILE UNLOCK) ===== */
   var audioCtx = null, isPlayingMusic = false, noteIndex = 0, musicTimer = null;
   var N = { G4: 392, A4: 440, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, REST: 0 };
   var melody = [
@@ -188,18 +189,26 @@ body {
     [N.C5,900],[N.REST,500]
   ];
 
-  function resumeAudioCtx() {
-    if (!audioCtx) return;
+  function unlockAudioCtx() {
     try {
+      var Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return;
+      if (!audioCtx) audioCtx = new Ctor();
       if (audioCtx.state === "suspended") {
         var r = audioCtx.resume();
         if (r && r.catch) r.catch(function () {});
       }
+      // Play a 1-sample silent buffer to unlock iOS Safari Web Audio
+      var buf = audioCtx.createBuffer(1, 1, 22050);
+      var src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(audioCtx.destination);
+      if (src.start) src.start(0);
     } catch (e) {}
   }
 
   function playNote(freq, duration) {
-    if (!audioCtx || audioCtx.state !== "running" || !freq) return;
+    if (!audioCtx || !freq) return;
     try {
       var now = audioCtx.currentTime;
       var osc = audioCtx.createOscillator();
@@ -207,7 +216,7 @@ body {
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq, now);
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.09, now + 0.03);
+      gain.gain.linearRampToValueAtTime(0.12, now + 0.03);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration / 1000) * 1.15);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
@@ -217,7 +226,7 @@ body {
   }
 
   function playFireworkBoom() {
-    if (!audioCtx || audioCtx.state !== "running") return;
+    if (!audioCtx) return;
     try {
       var now = audioCtx.currentTime;
       var bufferSize = Math.floor(audioCtx.sampleRate * 0.25);
@@ -250,32 +259,25 @@ body {
     musicTimer = setTimeout(scheduleNextNote, item[1]);
   }
 
-  function startMusic() {
-    try {
-      var Ctor = window.AudioContext || window.webkitAudioContext;
-      if (!Ctor) return;
-      audioCtx = audioCtx || new Ctor();
-      resumeAudioCtx();
-      if (!isPlayingMusic) {
-        isPlayingMusic = true;
-        clearTimeout(musicTimer);
-        scheduleNextNote();
-      }
-    } catch (e) {}
-  }
-
   function unlockAndPlay() {
-    startMusic();
-    resumeAudioCtx();
+    unlockAudioCtx();
+    if (!isPlayingMusic) {
+      isPlayingMusic = true;
+      clearTimeout(musicTimer);
+      scheduleNextNote();
+    }
   }
 
+  document.addEventListener("touchstart", unlockAndPlay, { passive: true });
+  document.addEventListener("touchend", unlockAndPlay, { passive: true });
   document.addEventListener("pointerdown", unlockAndPlay, { passive: true });
+  document.addEventListener("click", unlockAndPlay, { passive: true });
   document.addEventListener("keydown", unlockAndPlay);
   document.addEventListener("visibilitychange", function () {
     if (document.hidden && audioCtx && audioCtx.state === "running") {
       try { audioCtx.suspend(); } catch (e) {}
-    } else if (!document.hidden) {
-      resumeAudioCtx();
+    } else if (!document.hidden && isPlayingMusic) {
+      unlockAudioCtx();
     }
   });
 
@@ -487,7 +489,7 @@ body {
   updateStatusDisplay();
   setInterval(updateStatusDisplay, 1000);
   statusImage.addEventListener("click", handleClick);
-  startMusic();
+  unlockAndPlay();
   if (!prefersReducedMotion) requestAnimationFrame(animateCanvas);
 })();
 </script>
