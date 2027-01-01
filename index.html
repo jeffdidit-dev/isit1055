@@ -23,27 +23,6 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 #confettiCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
-#topBar {
-  width: 100%;
-  max-width: 640px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
-  margin-bottom: 12px;
-  z-index: 10000;
-}
-.top-btn {
-  background: rgba(255, 215, 115, 0.14);
-  color: #ffe8a3;
-  border: 1px solid rgba(255, 215, 115, 0.45);
-  border-radius: 999px;
-  padding: 10px 16px;
-  min-height: 44px;
-  font-size: clamp(13px, 3.5vw, 14px);
-  cursor: pointer;
-  touch-action: manipulation;
-}
 #status { font-size: clamp(48px, 18vw, 84px); line-height: 1.05; margin: 8px 12px; }
 #clock {
   font-size: clamp(24px, 7.5vw, 42px);
@@ -95,9 +74,6 @@ body {
 </head>
 <body>
 <canvas id="confettiCanvas"></canvas>
-<div id="topBar">
-  <button id="musicBtn" class="top-btn" type="button" aria-pressed="false">🔇 Auld Lang Syne: Off</button>
-</div>
 <div id="status">Loading...</div>
 <div id="clock">--:--:--</div>
 <div id="trashWrapper">
@@ -133,14 +109,12 @@ body {
 (function () {
   var lastStatus = "";
   var timers = [];
-  var userMutedMusic = false;
   var isMidnightWindow = false;
 
   var trashAnim = document.getElementById("trashAnim");
   var statusImage = document.getElementById("statusImage");
   var statusEl = document.getElementById("status");
   var clockEl = document.getElementById("clock");
-  var musicBtn = document.getElementById("musicBtn");
 
   function clearAnimations() {
     for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]);
@@ -204,7 +178,7 @@ body {
     }
   }
 
-  /* ===== MUSIC ===== */
+  /* ===== MUSIC (AUTOPLAY) ===== */
   var audioCtx = null, isPlayingMusic = false, noteIndex = 0, musicTimer = null;
   var N = { G4: 392, A4: 440, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, REST: 0 };
   var melody = [
@@ -225,7 +199,7 @@ body {
   }
 
   function playNote(freq, duration) {
-    if (!audioCtx || !freq) return;
+    if (!audioCtx || audioCtx.state !== "running" || !freq) return;
     try {
       var now = audioCtx.currentTime;
       var osc = audioCtx.createOscillator();
@@ -243,7 +217,7 @@ body {
   }
 
   function playFireworkBoom() {
-    if (!audioCtx || audioCtx.state !== "running" || userMutedMusic) return;
+    if (!audioCtx || audioCtx.state !== "running") return;
     try {
       var now = audioCtx.currentTime;
       var bufferSize = Math.floor(audioCtx.sampleRate * 0.25);
@@ -277,41 +251,32 @@ body {
   }
 
   function startMusic() {
-    if (isPlayingMusic) return;
     try {
       var Ctor = window.AudioContext || window.webkitAudioContext;
       if (!Ctor) return;
       audioCtx = audioCtx || new Ctor();
       resumeAudioCtx();
-      userMutedMusic = false;
-      isPlayingMusic = true;
-      musicBtn.textContent = "🔊 Auld Lang Syne: On";
-      musicBtn.setAttribute("aria-pressed", "true");
-      clearTimeout(musicTimer);
-      scheduleNextNote();
+      if (!isPlayingMusic) {
+        isPlayingMusic = true;
+        clearTimeout(musicTimer);
+        scheduleNextNote();
+      }
     } catch (e) {}
   }
 
-  function stopMusic(byUser) {
-    if (byUser) userMutedMusic = true;
-    isPlayingMusic = false;
-    clearTimeout(musicTimer);
-    musicBtn.textContent = "🔇 Auld Lang Syne: Off";
-    musicBtn.setAttribute("aria-pressed", "false");
+  function unlockAndPlay() {
+    startMusic();
+    resumeAudioCtx();
   }
 
-  musicBtn.addEventListener("click", function (e) {
-    e.stopPropagation();
-    if (isPlayingMusic) stopMusic(true);
-    else startMusic();
-  });
-  document.addEventListener("pointerdown", function () {
-    if (!userMutedMusic && !isPlayingMusic) startMusic();
-    else resumeAudioCtx();
-  }, { passive: true });
-  document.addEventListener("keydown", function () {
-    if (!userMutedMusic && !isPlayingMusic) startMusic();
-    else resumeAudioCtx();
+  document.addEventListener("pointerdown", unlockAndPlay, { passive: true });
+  document.addEventListener("keydown", unlockAndPlay);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && audioCtx && audioCtx.state === "running") {
+      try { audioCtx.suspend(); } catch (e) {}
+    } else if (!document.hidden) {
+      resumeAudioCtx();
+    }
   });
 
   /* ===== CONFETTI + MIDNIGHT FIREWORKS ===== */
@@ -340,8 +305,6 @@ body {
     if (prefersReducedMotion) return;
     var r = statusImage.getBoundingClientRect();
     var ox = r.left + r.width / 2, oy = r.top + r.height / 2, sp = Math.min(140, width * 0.35);
-    var ambientCount = 0;
-    for (var k = 0; k < particles.length; k++) if (particles[k].kind === "ambient") ambientCount++;
     var actual = Math.min(count, Math.max(0, MAX_PARTICLES - particles.length));
     for (var i = 0; i < actual; i++) {
       var a = Math.random() * Math.PI * 2, spd = Math.random() * 5.5 + 2;
@@ -524,6 +487,7 @@ body {
   updateStatusDisplay();
   setInterval(updateStatusDisplay, 1000);
   statusImage.addEventListener("click", handleClick);
+  startMusic();
   if (!prefersReducedMotion) requestAnimationFrame(animateCanvas);
 })();
 </script>
