@@ -39,7 +39,7 @@ body {
 #clock {
   font-size: clamp(24px, 7.5vw, 42px);
   line-height: 1.2;
-  margin: 8px 12px clamp(56px, 14vw, 84px);
+  margin: 8px 12px clamp(60px, 15vw, 90px);
   color: #f6e7c1;
   font-variant-numeric: tabular-nums;
 }
@@ -56,14 +56,15 @@ body {
 #trashAnim { position: relative; display: inline-block; transform-origin: center 88%; }
 #partyHat {
   position: absolute;
-  top: -12%;
+  top: -15%;
   left: 50%;
-  width: 34%;
+  width: 39%;
   height: auto;
-  transform: translateX(-50%) rotate(-8deg);
+  transform: translateX(-50%) rotate(-10deg);
   transform-origin: 50% 95%;
   pointer-events: none;
   z-index: 3;
+  filter: drop-shadow(0 5px 0 #140f24) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5));
 }
 #statusImage { width: min(300px, 72vw); max-width: 300px; height: auto; cursor: pointer; display: block; touch-action: manipulation; user-select: none; }
 .smash { animation: smash 0.2s ease forwards; }
@@ -90,10 +91,31 @@ body {
 <div id="clock">--:--:--</div>
 <div id="trashWrapper">
   <div id="trashAnim">
-    <svg id="partyHat" viewBox="0 0 120 120" aria-hidden="true">
-      <defs><linearGradient id="hatGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ffd166" /><stop offset="55%" stop-color="#f4a261" /><stop offset="100%" stop-color="#c77dff" /></linearGradient></defs>
-      <polygon points="60,12 16,104 104,104" fill="url(#hatGrad)" stroke="#fff3b0" stroke-width="3" stroke-linejoin="round" />
-      <circle cx="60" cy="12" r="10" fill="#fff3b0" />
+    <svg id="partyHat" viewBox="0 0 140 130" aria-hidden="true">
+      <defs>
+        <clipPath id="hatClip">
+          <path d="M70,22 L20,108 Q70,122 120,108 Z" />
+        </clipPath>
+      </defs>
+      <!-- Cone with cartoon stripes -->
+      <g clip-path="url(#hatClip)">
+        <rect x="10" y="18" width="120" height="106" fill="#ff4d6d" />
+        <polygon points="10,48 130,48 130,66 10,66" fill="#ffd166" />
+        <polygon points="10,82 130,82 130,98 10,98" fill="#4cc9f0" />
+        <!-- Polka dots -->
+        <circle cx="52" cy="39" r="5" fill="#fff8e7" />
+        <circle cx="86" cy="41" r="4.5" fill="#fff8e7" />
+        <circle cx="42" cy="74" r="5.5" fill="#fff8e7" />
+        <circle cx="72" cy="74" r="5" fill="#fff8e7" />
+        <circle cx="98" cy="75" r="4.5" fill="#fff8e7" />
+      </g>
+      <!-- Bold cartoon outline & curved rim -->
+      <path d="M70,22 L20,108 Q70,122 120,108 Z" fill="none" stroke="#18122b" stroke-width="7" stroke-linejoin="round" />
+      <path d="M16,105 Q70,125 124,105" fill="none" stroke="#18122b" stroke-width="8" stroke-linecap="round" />
+      <path d="M18,105 Q70,123 122,105" fill="none" stroke="#fff3b0" stroke-width="3.5" stroke-linecap="round" />
+      <!-- Fluffy cartoon pom-pom -->
+      <circle cx="70" cy="18" r="14" fill="#ffe66d" stroke="#18122b" stroke-width="6.5" />
+      <circle cx="65" cy="13" r="4.5" fill="#ffffff" opacity="0.85" />
     </svg>
     <img id="statusImage" src="" alt="Trash Can">
   </div>
@@ -124,50 +146,4 @@ function handleClick() {
     timers.push(setTimeout(() => trashAnim.className = "shake-slow", 200), setTimeout(() => trashAnim.className = "jump-small", 3000),
       setTimeout(() => trashAnim.className = "shake-fast", 3600), setTimeout(() => trashAnim.className = "jump-small", 4200),
       setTimeout(() => trashAnim.className = "shake-soft", 4800), setTimeout(() => trashAnim.className = "shake-fast", 5750),
-      setTimeout(() => trashAnim.className = "jump-small", 6200), setTimeout(() => trashAnim.className = "shake-small", 6800),
-      setTimeout(() => trashAnim.className = "shake-soft", 7300), setTimeout(() => trashAnim.className = "jump-big", 8000));
-  }
-}
-let audioCtx = null, isPlayingMusic = false, noteIndex = 0, musicTimer = null;
-const musicBtn = document.getElementById("musicBtn");
-const N = { G4: 392, A4: 440, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, REST: 0 };
-const melody = [[N.G4,300],[N.C5,450],[N.C5,150],[N.C5,300],[N.E5,300],[N.D5,450],[N.C5,150],[N.D5,300],[N.E5,300],[N.C5,450],[N.C5,150],[N.E5,300],[N.G5,600],[N.A4,900],[N.G4,300],[N.C5,450],[N.C5,150],[N.C5,300],[N.E5,300],[N.D5,450],[N.C5,150],[N.D5,300],[N.D5,300],[N.C5,450],[N.A4,150],[N.A4,300],[N.G4,300],[N.C5,900],[N.REST,500]];
-function playNote(freq, duration) {
-  if (!audioCtx || !freq) return;
-  const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-  osc.type = "sine"; osc.frequency.setValueAtTime(freq, now);
-  gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.09, now + 0.03);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration / 1000) * 1.15);
-  osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + (duration / 1000) * 1.15);
-}
-function scheduleNextNote() { if (!isPlayingMusic) return; const [f, d] = melody[noteIndex]; playNote(f, d); noteIndex = (noteIndex + 1) % melody.length; musicTimer = setTimeout(scheduleNextNote, d); }
-function startMusic() { if (isPlayingMusic) return; audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.state === "suspended" && audioCtx.resume().catch(() => {}); userMutedMusic = false; isPlayingMusic = true; musicBtn.textContent = "🔊 Auld Lang Syne: On"; musicBtn.setAttribute("aria-pressed", "true"); clearTimeout(musicTimer); scheduleNextNote(); }
-function stopMusic(byUser = false) { if (byUser) userMutedMusic = true; isPlayingMusic = false; clearTimeout(musicTimer); musicBtn.textContent = "🔇 Auld Lang Syne: Off"; musicBtn.setAttribute("aria-pressed", "false"); }
-musicBtn.addEventListener("click", e => { e.stopPropagation(); isPlayingMusic ? stopMusic(true) : startMusic(); });
-document.addEventListener("pointerdown", () => { if (!userMutedMusic && !isPlayingMusic) startMusic(); }, { once: true, passive: true });
-document.addEventListener("keydown", () => { if (!userMutedMusic && !isPlayingMusic) startMusic(); }, { once: true });
-const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const canvas = document.getElementById("confettiCanvas"), ctx = canvas.getContext("2d");
-let width = window.innerWidth, height = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
-function resizeCanvas() { width = window.innerWidth; height = window.innerHeight; dpr = Math.min(window.devicePixelRatio || 1, 2); canvas.width = Math.floor(width * dpr); canvas.height = Math.floor(height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
-resizeCanvas(); window.addEventListener("resize", resizeCanvas);
-const palette = ["#ffd166", "#fff3b0", "#f4a261", "#e9c46a", "#e0fbfc", "#c77dff"], particles = [];
-function spawnConfettiBurst(count) {
-  if (prefersReducedMotion) return;
-  const r = statusImage.getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height / 2, sp = Math.min(140, width * 0.35);
-  const actual = Math.min(count, Math.max(0, 240 - particles.filter(p => !p.ambient).length));
-  for (let i = 0; i < actual; i++) { const a = Math.random() * Math.PI * 2, spd = Math.random() * 5.5 + 2; particles.push({ x: ox + (Math.random() - 0.5) * sp, y: oy + (Math.random() - 0.5) * 40, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 3.2, size: Math.random() * 6 + 3, color: palette[Math.floor(Math.random() * palette.length)], rotation: Math.random() * Math.PI * 2, vRot: (Math.random() - 0.5) * 0.25, life: 1, decay: Math.random() * 0.012 + 0.008 }); }
-}
-for (let i = 0; i < (width < 480 ? 24 : 45); i++) particles.push({ x: Math.random() * width, y: Math.random() * height, vx: (Math.random() - 0.5) * 0.4, vy: Math.random() * 0.7 + 0.25, size: Math.random() * 2.5 + 1, color: "#ffd166", rotation: 0, vRot: 0, life: 1, decay: 0, ambient: true });
-function animateConfetti() {
-  ctx.clearRect(0, 0, width, height);
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i]; ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.translate(p.x, p.y); ctx.rotate(p.rotation); ctx.fillStyle = p.color;
-    if (p.ambient) { ctx.beginPath(); ctx.arc(0, 0, p.size, 0, Math.PI * 2); ctx.fill(); } else { ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65); }
-    ctx.restore();
-    if (p.ambient) { p.x += p.vx; p.y += p.vy; if (p.y > height) { p.y = -4; p.x = Math.random() * width; } if (p.x > width) p.x = 0; else if (p.x < 0) p.x = width; }
-    else { p.x += p.vx; p.y += p.vy; p.vy += 0.14; p.vx *= 0.99; p.rotation += p.vRot; p.life -= p.decay; if (p.life <= 0 || p.y > height + 30) particles.splice(i, 1); }
-  }
-  requestAnimationFrame(animateConfetti);
-}
-updateStatusDisplay(); setInterval(updateStatusDisplay, 10
+      setTimeout(() => trashAnim.className = "jump-small",
