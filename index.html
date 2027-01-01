@@ -129,7 +129,7 @@ body {
       <circle cx="70" cy="18" r="14" fill="#ffe66d" stroke="#18122b" stroke-width="6.5" />
       <circle cx="65" cy="13" r="4.5" fill="#ffffff" opacity="0.85" />
     </svg>
-    <img id="statusImage" src="" alt="Trash Can">
+    <img id="statusImage" src="no.PNG" alt="Trash Can">
   </div>
 </div>
 <audio id="yesSound" src="yes.mp3" preload="auto"></audio>
@@ -145,7 +145,14 @@ const statusEl = document.getElementById("status");
 const clockEl = document.getElementById("clock");
 
 function clearAnimations() { timers.forEach(t => clearTimeout(t)); timers = []; trashAnim.className = ""; }
-function playClickSound(s) { if (!s) return; s.currentTime = 0; s.play()?.catch(() => {}); }
+function playClickSound(s) {
+  if (!s) return;
+  try {
+    s.currentTime = 0;
+    const p = s.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  } catch (_) {}
+}
 
 function updateStatusDisplay() {
   const now = new Date();
@@ -155,14 +162,15 @@ function updateStatusDisplay() {
   const next = is1055 ? "yes" : "no";
 
   clockEl.textContent = now.toLocaleTimeString();
-
-  // Fireworks frenzy runs continuously from 12:00:00 AM through 12:30:59 AM
   isMidnightWindow = h === 0 && m <= 30;
 
   if (next !== lastStatus) {
     lastStatus = next;
     statusEl.textContent = is1055 ? "Yes" : "No";
-    statusImage.src = is1055 ? "yes.PNG" : "no.PNG";
+    const nextSrc = is1055 ? "yes.PNG" : "no.PNG";
+    if (statusImage.getAttribute("src") !== nextSrc) {
+      statusImage.src = nextSrc;
+    }
     if (is1055) spawnConfettiBurst(90);
   }
 }
@@ -199,45 +207,88 @@ const musicBtn = document.getElementById("musicBtn");
 const N = { G4: 392, A4: 440, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, REST: 0 };
 const melody = [[N.G4,300],[N.C5,450],[N.C5,150],[N.C5,300],[N.E5,300],[N.D5,450],[N.C5,150],[N.D5,300],[N.E5,300],[N.C5,450],[N.C5,150],[N.E5,300],[N.G5,600],[N.A4,900],[N.G4,300],[N.C5,450],[N.C5,150],[N.C5,300],[N.E5,300],[N.D5,450],[N.C5,150],[N.D5,300],[N.D5,300],[N.C5,450],[N.A4,150],[N.A4,300],[N.G4,300],[N.C5,900],[N.REST,500]];
 
+function resumeAudioCtx() {
+  if (!audioCtx) return;
+  try {
+    if (audioCtx.state === "suspended") {
+      const r = audioCtx.resume();
+      if (r && typeof r.catch === "function") r.catch(() => {});
+    }
+  } catch (_) {}
+}
+
 function playNote(freq, duration) {
   if (!audioCtx || !freq) return;
-  const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-  osc.type = "sine"; osc.frequency.setValueAtTime(freq, now);
-  gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.09, now + 0.03);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration / 1000) * 1.15);
-  osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + (duration / 1000) * 1.15);
+  try {
+    const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = "sine"; osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.09, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration / 1000) * 1.15);
+    osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + (duration / 1000) * 1.15);
+  } catch (_) {}
 }
 
 function playFireworkBoom() {
   if (!audioCtx || audioCtx.state !== "running" || userMutedMusic) return;
-  const now = audioCtx.currentTime;
-  const bufferSize = Math.floor(audioCtx.sampleRate * 0.25);
-  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.2);
-  }
-  const noise = audioCtx.createBufferSource();
-  noise.buffer = buffer;
-  const filter = audioCtx.createBiquadFilter();
-  filter.type = "lowpass";
-  filter.frequency.setValueAtTime(420, now);
-  filter.frequency.exponentialRampToValueAtTime(75, now + 0.24);
-  const gain = audioCtx.createGain();
-  gain.gain.setValueAtTime(0.08, now);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
-  noise.connect(filter);
-  filter.connect(gain);
-  gain.connect(audioCtx.destination);
-  noise.start(now);
+  try {
+    const now = audioCtx.currentTime;
+    const bufferSize = Math.floor(audioCtx.sampleRate * 0.25);
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.2);
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(420, now);
+    filter.frequency.exponentialRampToValueAtTime(75, now + 0.24);
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    noise.start(now);
+  } catch (_) {}
 }
 
-function scheduleNextNote() { if (!isPlayingMusic) return; const [f, d] = melody[noteIndex]; playNote(f, d); noteIndex = (noteIndex + 1) % melody.length; musicTimer = setTimeout(scheduleNextNote, d); }
-function startMusic() { if (isPlayingMusic) return; audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.state === "suspended" && audioCtx.resume().catch(() => {}); userMutedMusic = false; isPlayingMusic = true; musicBtn.textContent = "🔊 Auld Lang Syne: On"; musicBtn.setAttribute("aria-pressed", "true"); clearTimeout(musicTimer); scheduleNextNote(); }
-function stopMusic(byUser = false) { if (byUser) userMutedMusic = true; isPlayingMusic = false; clearTimeout(musicTimer); musicBtn.textContent = "🔇 Auld Lang Syne: Off"; musicBtn.setAttribute("aria-pressed", "false"); }
+function scheduleNextNote() {
+  if (!isPlayingMusic) return;
+  const [f, d] = melody[noteIndex];
+  playNote(f, d);
+  noteIndex = (noteIndex + 1) % melody.length;
+  musicTimer = setTimeout(scheduleNextNote, d);
+}
+
+function startMusic() {
+  if (isPlayingMusic) return;
+  try {
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return;
+    audioCtx = audioCtx || new Ctor();
+    resumeAudioCtx();
+    userMutedMusic = false;
+    isPlayingMusic = true;
+    musicBtn.textContent = "🔊 Auld Lang Syne: On";
+    musicBtn.setAttribute("aria-pressed", "true");
+    clearTimeout(musicTimer);
+    scheduleNextNote();
+  } catch (_) {}
+}
+
+function stopMusic(byUser = false) {
+  if (byUser) userMutedMusic = true;
+  isPlayingMusic = false;
+  clearTimeout(musicTimer);
+  musicBtn.textContent = "🔇 Auld Lang Syne: Off";
+  musicBtn.setAttribute("aria-pressed", "false");
+}
+
 musicBtn.addEventListener("click", e => { e.stopPropagation(); isPlayingMusic ? stopMusic(true) : startMusic(); });
-document.addEventListener("pointerdown", () => { if (!userMutedMusic && !isPlayingMusic) startMusic(); }, { once: true, passive: true });
-document.addEventListener("keydown", () => { if (!userMutedMusic && !isPlayingMusic) startMusic(); }, { once: true });
+document.addEventListener("pointerdown", () => { if (!userMutedMusic && !isPlayingMusic) startMusic(); else resumeAudioCtx(); }, { passive: true });
+document.addEventListener("keydown", () => { if (!userMutedMusic && !isPlayingMusic) startMusic(); else resumeAudioCtx(); });
 
 /* ===== CONFETTI + MIDNIGHT FIREWORKS ===== */
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -338,7 +389,7 @@ for (let i = 0; i < (width < 480 ? 24 : 45); i++) {
 }
 
 let lastFrenzyLaunch = 0;
-function animateCanvas(nowMs) {
+function animateCanvas(nowMs = performance.now()) {
   ctx.clearRect(0, 0, width, height);
 
   if (!prefersReducedMotion && isMidnightWindow && nowMs - lastFrenzyLaunch > 140) {
@@ -398,3 +449,47 @@ function animateCanvas(nowMs) {
       ctx.strokeStyle = p.color;
       ctx.lineWidth = p.size;
       ctx.lineCap = "round";
+      ctx.beginPath();
+      p.trail.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+      ctx.stroke();
+      ctx.restore();
+
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.08;
+      p.vx *= 0.975;
+      p.vy *= 0.975;
+      p.life -= p.decay;
+
+      if (p.crackle && p.life < 0.35 && p.life > 0.25) {
+        p.crackle = false;
+        explodeFirework(p.x, p.y, "#fff3b0", false, true);
+      }
+      if (p.life <= 0) particles.splice(i, 1);
+    } else {
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+      ctx.restore();
+
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.14;
+      p.vx *= 0.99;
+      p.rotation += p.vRot;
+      p.life -= p.decay;
+      if (p.life <= 0 || p.y > height + 30) particles.splice(i, 1);
+    }
+  }
+
+  requestAnimationFrame(animateCanvas);
+}
+
+updateStatusDisplay();
+setInterval(updateStatusDisplay, 1000);
+statusImage.addEventListener("click", handleClick);
+if (!prefersReducedMotion) requestAnimationFrame(animateCanvas);
+</script>
+</body>
+</html>
